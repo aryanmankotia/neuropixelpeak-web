@@ -9,6 +9,7 @@ import SignalLab from './components/SignalLab';
 import AxionShowcase from './components/AxionShowcase';
 import RadiantTransition from './components/RadiantTransition';
 import LumenNeuralScene from './components/LumenNeuralScene';
+import ColophonModal from './components/ColophonModal';
 import { withViewTransition } from './utils/viewTransition';
 import {
   AXION_FAMILIES,
@@ -30,11 +31,14 @@ const PhaseTransitionCanvas = lazy(() => import('./components/radiant/PhaseTrans
 
 gsap.registerPlugin(ScrollTrigger);
 
+const MORPH_PILL_PROGRESS = [0.06, 0.5, 0.94];
+
 export default function App() {
   const [pipelineMode, setPipelineMode] = useState('axion');
   const [activeMorphStage, setActiveMorphStage] = useState(0);
   const [morphProgress, setMorphProgress] = useState(0);
   const [prefersReduced, setPrefersReduced] = useState(false);
+  const [colophonOpen, setColophonOpen] = useState(false);
   const [formState, setFormState] = useState({
     name: '',
     email: '',
@@ -54,6 +58,8 @@ export default function App() {
   });
 
   const rootRef = useRef(null);
+  const lenisRef = useRef(null);
+  const morphStRef = useRef(null);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -89,6 +95,7 @@ export default function App() {
         smoothWheel: true,
         wheelMultiplier: 0.95,
       });
+      lenisRef.current = lenis;
       lenis.on('scroll', ScrollTrigger.update);
       tickerFn = (t) => lenis.raf(t * 1000);
       gsap.ticker.add(tickerFn);
@@ -132,7 +139,7 @@ export default function App() {
         },
       });
 
-      // Piecewise hold/travel morph curve from Lumen:
+      // Piecewise hold/travel morph curve:
       // Stage 0 (Neural Signal Formation) -> Stage 1 (Connectivity) -> Stage 2 (Adaptive Intelligence)
       const mapMorph = (p) => {
         if (p < 0.14) return 0;
@@ -142,7 +149,8 @@ export default function App() {
         return 2;
       };
 
-      ScrollTrigger.create({
+      morphStRef.current = ScrollTrigger.create({
+        id: 'neural-story-pin',
         trigger: '#neural-story',
         start: 'top top',
         end: () => `+=${window.innerHeight * 2.4}`,
@@ -226,6 +234,22 @@ export default function App() {
     };
   }, []);
 
+  const scrollToMorphStage = (idx) => {
+    const st = morphStRef.current || ScrollTrigger.getById('neural-story-pin');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!st) {
+      withViewTransition(() => setActiveMorphStage(idx));
+      return;
+    }
+    const progress = MORPH_PILL_PROGRESS[idx] ?? 0;
+    const targetY = st.start + progress * (st.end - st.start);
+    if (lenisRef.current && !reduce) {
+      lenisRef.current.scrollTo(targetY, { duration: 1.0 });
+    } else {
+      window.scrollTo({ top: targetY, behavior: reduce ? 'auto' : 'smooth' });
+    }
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     withViewTransition(() => setSubmitted(true));
@@ -240,22 +264,8 @@ export default function App() {
       <LumenNeuralScene stateRef={glStateRef} />
 
       <main>
-        {/* ======================== HERO (OPENHERO VIDEO + LOGO + LUMEN 3D) ======================== */}
+        {/* ======================== HERO (HOLOGRAPHIC STAGE + LOGO + LUMEN 3D) ======================== */}
         <section className="hero" data-gl="hero" aria-label="NeuroPixelPeak introduction">
-          {/* OpenHero Bio Tech Computing Interface background video */}
-          {!prefersReduced && (
-            <video
-              className="hero-video-bg"
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              aria-hidden="true"
-            >
-              <source src="/video/bio-tech-hero.mp4" type="video/mp4" />
-            </video>
-          )}
           <div className="hero-video-scrim" aria-hidden="true" />
           <div className="hero-vignette" aria-hidden="true" />
 
@@ -309,13 +319,13 @@ export default function App() {
           </div>
         </section>
 
-        {/* ======================== PINNED 3-STAGE 3D NEURAL STORY (LUMEN CHOREOGRAPHY) ======================== */}
+        {/* ======================== PINNED 3-STAGE 3D NEURAL STORY ======================== */}
         <section id="neural-story" className="morph-section" data-gl="morph" aria-label="Three-stage neural architecture">
           <div className="container morph-inner">
             <div className="morph-copy-col">
               <div className="eyebrow">
                 <span className="copper-rule" />
-                <span>Persistent 3D Sequence · Interactive</span>
+                <span>Scroll-Linked Neural Model</span>
               </div>
 
               <div className="morph-stage-card">
@@ -355,11 +365,9 @@ export default function App() {
                       type="button"
                       role="tab"
                       aria-selected={activeMorphStage === idx}
+                      aria-current={activeMorphStage === idx ? 'step' : undefined}
                       className={activeMorphStage === idx ? 'active' : ''}
-                      onClick={() => {
-                        withViewTransition(() => setActiveMorphStage(idx));
-                        glStateRef.current.morph = idx;
-                      }}
+                      onClick={() => scrollToMorphStage(idx)}
                     >
                       {st.index} · {idx === 0 ? 'Signal' : idx === 1 ? 'Connect' : 'Adapt'}
                     </button>
@@ -669,7 +677,14 @@ export default function App() {
                 <BlurReveal key={person.name} delay={i * 0.07}>
                   <article className="team-card">
                     <div className="team-photo-wrap">
-                      <img src={person.photo} alt={person.name} />
+                      <img
+                        src={person.photo}
+                        alt={person.name}
+                        width={112}
+                        height={112}
+                        loading="lazy"
+                        decoding="async"
+                      />
                     </div>
                     <span className="team-track">{person.track}</span>
                     <h3>{person.name}</h3>
@@ -835,11 +850,20 @@ export default function App() {
             <span>© {new Date().getFullYear()} NeuroPixelPeak Private Limited · From India to the World.</span>
             <span>
               Pre-clinical R&amp;D disclosures: software benchmarks are not clinical claims;
-              patent applications are not granted patents. Visual tech acknowledgements: Lumen, Radiant, OpenHero (MIT).
+              patent applications are not granted patents.{' '}
+              <button
+                type="button"
+                className="footer-colophon-btn"
+                onClick={() => setColophonOpen(true)}
+              >
+                Colophon / Credits
+              </button>
             </span>
           </div>
         </div>
       </footer>
+
+      <ColophonModal open={colophonOpen} onClose={() => setColophonOpen(false)} />
     </div>
   );
 }

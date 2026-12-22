@@ -767,24 +767,29 @@ body {
 }
 
 .team-photo-wrap {
+  width: 112px;
+  height: 112px;
   aspect-ratio: 1 / 1;
-  border-radius: var(--radius-md);
+  border-radius: 999px;
   overflow: hidden;
-  border: 1px solid var(--border-dark);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  box-shadow: 0 0 0 4px rgba(15, 31, 43, 0.8), 0 0 0 5px rgba(255, 255, 255, 0.06);
   background: var(--bg-surface-solid);
-  margin-bottom: 1.1rem;
+  margin-bottom: 1.15rem;
+  flex-shrink: 0;
 }
 
 .team-photo-wrap img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: grayscale(35%) contrast(1.04);
+  object-position: top center;
+  filter: grayscale(0.35) contrast(1.04);
   transition: filter 0.45s ease, transform 0.7s var(--ease-elastic);
 }
 
 .team-card:hover .team-photo-wrap img {
-  filter: grayscale(0%) contrast(1.02);
+  filter: grayscale(0) contrast(1.02);
   transform: scale(1.04);
 }
 
@@ -1843,3 +1848,90 @@ body {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Colophon Modal & Footer Trigger */
+.footer-colophon-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(148, 163, 184, 0.45);
+  cursor: pointer;
+  transition: color 0.2s ease, text-decoration-color 0.2s ease;
+}
+
+.footer-colophon-btn:hover,
+.footer-colophon-btn:focus-visible {
+  color: var(--ink-light);
+  text-decoration-color: var(--accent-cyan);
+}
+
+.colophon-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(4, 8, 15, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+.colophon-dialog {
+  width: min(460px, 100%);
+  background: #0b1623;
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  border-radius: var(--radius-md);
+  padding: 1.75rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  color: var(--ink-light);
+}
+
+.colophon-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.colophon-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--border-dark);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-light);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.colophon-close:hover,
+.colophon-close:focus-visible {
+  border-color: var(--accent-cyan);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.colophon-intro {
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+  margin-bottom: 1rem;
+}
+
+.colophon-list {
+  list-style: none;
+  display: grid;
+  gap: 0.6rem;
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+}
+
+.colophon-list strong {
+  color: var(--ink-light);
+}
+

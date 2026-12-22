@@ -75,7 +75,7 @@ export default function AxionShowcase() {
         </div>
 
         <span className="axion-stage-tag">
-          Supplied Hardware Concept · Pre-Clinical
+          AXION Concept · Pre-Clinical R&amp;D
         </span>
       </div>
 

@@ -18,7 +18,7 @@ export const NAV_LINKS = [
 export const MORPH_STAGES = [
   {
     index: '01',
-    eyebrow: 'Stage 01 · posA · Signal Formation',
+    eyebrow: 'Phase 01 · Signal Formation',
     title: 'Neural signal formation',
     description:
       'Non-invasive surface EEG captures continuous, multi-channel cortical rhythms from noisy real-world environments without surgical implants.',
@@ -26,7 +26,7 @@ export const MORPH_STAGES = [
   },
   {
     index: '02',
-    eyebrow: 'Stage 02 · posB · Connectivity & Processing',
+    eyebrow: 'Phase 02 · Connectivity & Processing',
     title: 'Neural connectivity & processing',
     description:
       'Multi-paradigm decoders map distributed intent patterns across cortical regions while filtering physiological drift and transient artifacts.',
@@ -34,7 +34,7 @@ export const MORPH_STAGES = [
   },
   {
     index: '03',
-    eyebrow: 'Stage 03 · posC · Adaptive Intelligence',
+    eyebrow: 'Phase 03 · Adaptive Intelligence',
     title: 'Adaptive intelligence & feedback',
     description:
       'AXION arbitrates persistent intent in real time, closing the loop between human intention, assistive action, and neurorehabilitative feedback.',

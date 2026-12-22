@@ -4,3 +4,6 @@ dist
 *.log
 .env
 .env.*
+assets-inbox/
+dist/stats.html
+
