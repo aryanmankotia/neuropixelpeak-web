@@ -36,7 +36,7 @@ gsap.registerPlugin(ScrollTrigger, SplitText, ScrambleTextPlugin);
 const MORPH_PILL_PROGRESS = [0.06, 0.5, 0.94];
 
 export default function App() {
-  const { effectiveQuality, reportSlowFrames } = useGpuTier();
+  const { effectiveQuality, isReducedMotion, isLowPower, reportSlowFrames } = useGpuTier();
   const [pipelineMode, setPipelineMode] = useState('axion');
   const [activeMorphStage, setActiveMorphStage] = useState(0);
   const [morphProgress, setMorphProgress] = useState(0);
@@ -342,7 +342,10 @@ export default function App() {
                 </div>
               </div>
 
-              <HeroHoloStage effectiveQuality={effectiveQuality} />
+              <HeroHoloStage
+                effectiveQuality={effectiveQuality}
+                disableAutoplay={isReducedMotion || isLowPower}
+              />
             </div>
 
             <div className="hero-meta-bar hero-stagger">

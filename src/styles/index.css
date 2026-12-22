@@ -2025,8 +2025,8 @@ body {
 .hero-holo-stage.has-void-blend .hero-holo-poster,
 .hero-holo-stage.has-void-blend .hero-holo-video {
   mix-blend-mode: screen;
-  -webkit-mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 58%, transparent 100%);
-  mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 58%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 62% 62% at 50% 50%, #000 50%, transparent 94%);
+  mask-image: radial-gradient(ellipse 62% 62% at 50% 50%, #000 50%, transparent 94%);
 }
 
 .hero-holo-rail {
@@ -2087,6 +2087,10 @@ body {
   }
   .hero-grid .hero-content {
     margin-inline: auto;
+  }
+  .hero-grid .hero-headline,
+  .hero-grid .hero-headline > div {
+    text-align: center !important;
   }
   .hero-grid .btn-row {
     justify-content: center;

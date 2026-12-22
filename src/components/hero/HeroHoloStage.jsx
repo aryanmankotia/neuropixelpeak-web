@@ -11,12 +11,15 @@ gsap.registerPlugin(ScrollTrigger);
  * Uses mix-blend-mode: screen + soft radial mask on dark-void clips so there is
  * never a visible rectangular video edge.
  */
-export default function HeroHoloStage({ effectiveQuality = 'full' }) {
+export default function HeroHoloStage({
+  effectiveQuality = 'full',
+  disableAutoplay = false,
+}) {
   const stageRef = useRef(null);
   const floatRef = useRef(null);
   const videoRef = useRef(null);
   const isActive = useViewportActive(stageRef, { rootMargin: '120px 0px' });
-  const isStatic = effectiveQuality === 'static';
+  const isStatic = disableAutoplay;
 
   const [isMobileSrc, setIsMobileSrc] = useState(() =>
     typeof window === 'undefined' ? false : window.innerWidth < 768
