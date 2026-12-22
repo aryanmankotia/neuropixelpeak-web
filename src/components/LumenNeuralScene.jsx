@@ -1,17 +1,22 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import {
+  BloomEffect,
+  EffectComposer,
+  EffectPass,
+  RenderPass,
+  ToneMappingEffect,
+  ToneMappingMode,
+} from 'postprocessing';
 
 /**
  * Persistent WebGL scene adapted from Lumen (MIT, MiddleSugar7000).
- * Rethemed to NeuroPixelPeak cyan/mint/ice-blue palette.
+ * Upgraded to pmndrs/postprocessing (HalfFloatType HDR bloom merged into a single
+ * EffectPass), balanced cleanly behind HeroHoloStage, and gated by GPU tier.
  * Stages:
- *   0 (posA): Neural signal formation — layered cortical halo shell
- *   1 (posB): Neural connectivity & processing — Fibonacci spherical connectome
- *   2 (posC): Adaptive intelligence & feedback — undulating neural manifold
+ *   0: Neural signal formation — layered cortical halo shell
+ *   1: Neural connectivity & processing — Fibonacci spherical connectome
+ *   2: Adaptive intelligence & feedback — undulating neural manifold
  */
 const NOISE = /* glsl */ `
 vec3 mod289(vec3 x){return x-floor(x*(1./289.))*289.;}
@@ -38,14 +43,19 @@ float snoise(vec3 v){
   return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
 }`;
 
-export default function LumenNeuralScene({ stateRef }) {
+export default function LumenNeuralScene({
+  stateRef,
+  effectiveQuality = 'full',
+  onSlowFrames,
+}) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
 
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isStatic = effectiveQuality === 'static';
+    const isLite = effectiveQuality === 'lite';
     const isMobile = () => window.innerWidth < 768;
     const isTablet = () => window.innerWidth >= 768 && window.innerWidth < 1100;
 
@@ -68,15 +78,16 @@ export default function LumenNeuralScene({ stateRef }) {
     const MAX_PIXELS = isMobile() ? 0.9e6 : isTablet() ? 1.5e6 : 2.1e6;
     let quality = 1;
     const targetDpr = () => {
+      if (isLite || isStatic) return 1;
       const budget = Math.sqrt(MAX_PIXELS / Math.max(1, window.innerWidth * window.innerHeight));
-      return Math.max(0.5, Math.min(window.devicePixelRatio || 1, isMobile() ? 1.4 : 1.25, budget) * quality);
+      return Math.max(0.5, Math.min(window.devicePixelRatio || 1, 2, budget) * quality);
     };
 
     renderer.setPixelRatio(targetDpr());
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.02;
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 100);
@@ -399,21 +410,39 @@ export default function LumenNeuralScene({ stateRef }) {
     const innerCore = new THREE.Mesh(innerCoreGeo, innerCoreMat);
     coreGroup.add(innerCore);
 
-    // Post-processing pipeline (half-resolution bloom)
-    const composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-    const bloom = new UnrealBloomPass(
-      new THREE.Vector2(Math.max(1, window.innerWidth / 2), Math.max(1, window.innerHeight / 2)),
-      0.48,
-      0.62,
-      0.84
-    );
-    const bloomSetSize = bloom.setSize.bind(bloom);
-    bloom.setSize = (w, h) => bloomSetSize(Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(h / 2)));
-    let useBloom = !isMobile();
+    // Post-processing pipeline: pmndrs/postprocessing with HalfFloatType HDR buffer
+    const composer = new EffectComposer(renderer, {
+      frameBufferType: THREE.HalfFloatType,
+      multisampling: 0,
+    });
+    const renderPass = new RenderPass(scene, camera);
+    composer.addPass(renderPass);
+
+    const bloomEffect = new BloomEffect({
+      intensity: 0.44,
+      luminanceThreshold: 0.82,
+      luminanceSmoothing: 0.24,
+      mipmapBlur: true,
+    });
+    const toneMappingEffect = new ToneMappingEffect({
+      mode: ToneMappingMode.ACES_FILMIC,
+    });
+    const effectPass = new EffectPass(camera, bloomEffect, toneMappingEffect);
+    let useBloom = !isLite && !isStatic && !isMobile();
     if (useBloom) {
-      composer.addPass(bloom);
-      composer.addPass(new OutputPass());
+      composer.addPass(effectPass);
+    }
+
+    // Dev-only stats-gl profiler (never bundled into prod unless ?debug=gpu in dev)
+    let statsInstance = null;
+    if (import.meta.env.DEV && window.location.search.includes('debug=gpu')) {
+      import('stats-gl')
+        .then(({ default: Stats }) => {
+          statsInstance = new Stats({ trackGPU: true });
+          statsInstance.init(renderer);
+          document.body.appendChild(statsInstance.dom);
+        })
+        .catch(() => {});
     }
 
     const mouse = { x: 0, y: 0, sx: 0, sy: 0, vel: 0 };
@@ -424,7 +453,9 @@ export default function LumenNeuralScene({ stateRef }) {
       mouse.x = nx;
       mouse.y = ny;
     };
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    if (!isStatic) {
+      window.addEventListener('pointermove', onPointerMove, { passive: true });
+    }
 
     const lerp = (a, b, t) => a + (b - a) * t;
     const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -435,8 +466,7 @@ export default function LumenNeuralScene({ stateRef }) {
       const h = window.innerHeight;
       renderer.setPixelRatio(targetDpr());
       renderer.setSize(w, h, false);
-      composer.setPixelRatio(renderer.getPixelRatio());
-      composer.setSize(w, h);
+      composer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.fov = w / h < 0.8 ? 46 : 32;
       camera.updateProjectionMatrix();
@@ -451,40 +481,35 @@ export default function LumenNeuralScene({ stateRef }) {
     let disposed = false;
     let acc = 0;
     let frames = 0;
-    let settle = 0;
-    const cur = { x: 0, y: 0, s: 1, morph: 0, heat: 0 };
+    let slowReported = false;
+    const cur = { x: isMobile() ? 0 : 2.35, y: isMobile() ? 1.4 : 0.05, s: isMobile() ? 0.68 : 0.96, morph: 0, heat: 0 };
 
-    const adapt = (dt) => {
-      if (settle > 0) {
-        settle -= dt;
-        return;
-      }
-      acc += dt;
+    const adapt = (rawDt) => {
+      // Ignore post-refocus spikes
+      if (rawDt > 0.25) return;
+      acc += rawDt;
       frames++;
-      if (acc < 1.5) return;
-      const avg = acc / frames;
+      if (frames < 60) return;
+      const avgMs = (acc / frames) * 1000;
       acc = 0;
       frames = 0;
-      if (avg > 1 / 48) {
-        if (quality > 0.6) {
-          quality = Math.max(0.6, quality * 0.8);
+      if (avgMs > 45) {
+        if (quality > 0.65) {
+          quality = Math.max(0.65, quality * 0.8);
           resize();
         } else if (useBloom) {
           useBloom = false;
+          if (!slowReported) {
+            slowReported = true;
+            onSlowFrames?.();
+          }
         }
-        settle = 0.6;
       }
     };
 
-    const frame = () => {
-      if (disposed) return;
-      rafId = requestAnimationFrame(frame);
-
-      const dt = Math.min(clock.getDelta(), 0.05);
+    const renderOnce = (dt) => {
       const S = stateRef.current;
-      if (!S.active || document.hidden) return;
-
-      t += reduce ? dt * 0.12 : dt;
+      t += dt;
       const mob = isMobile();
 
       mouse.sx = lerp(mouse.sx, mouse.x, 0.05);
@@ -518,19 +543,25 @@ export default function LumenNeuralScene({ stateRef }) {
       ts = lerp(ts, mob ? 0.9 : 1.38, c);
       ts *= lerp(0.65, 1, intro);
 
-      const k = 0.06;
+      const k = isStatic ? 1 : 0.06;
       cur.x = lerp(cur.x, tx, k);
       cur.y = lerp(cur.y, ty, k);
       cur.s = lerp(cur.s, ts, k);
-      cur.morph = lerp(cur.morph, S.morph * (1 - c), 0.08);
+      cur.morph = lerp(cur.morph, S.morph * (1 - c), isStatic ? 1 : 0.08);
 
       world.position.set(cur.x, cur.y, 0);
       world.scale.setScalar(cur.s);
 
       const m = cur.morph;
-      const coreScale = m < 1 ? lerp(1, 0.62, ease(clamp01(m))) : lerp(0.62, 0.0001, ease(clamp01(m - 1)));
-      coreGroup.scale.setScalar(Math.max(coreScale, 0.0001));
-      coreGroup.visible = coreScale > 0.01;
+      const coreScale =
+        m < 1
+          ? lerp(0.88, 0.58, ease(clamp01(m)))
+          : lerp(0.58, 0.0001, ease(clamp01(m - 1)));
+      // Keep the liquid core dialed back behind HeroHoloStage so the holographic logo leads
+      const heroCoreAtten = lerp(0.22, 1, mi);
+      const effectiveCoreScale = coreScale * heroCoreAtten;
+      coreGroup.scale.setScalar(Math.max(effectiveCoreScale, 0.0001));
+      coreGroup.visible = effectiveCoreScale > 0.02;
 
       coreGroup.rotation.y = t * 0.18 + mouse.sx * 0.35 + h * 1.3;
       coreGroup.rotation.x = mouse.sy * 0.22 + Math.sin(t * 0.3) * 0.08;
@@ -548,34 +579,50 @@ export default function LumenNeuralScene({ stateRef }) {
       blobUniforms.uAmp.value = lerp(blobUniforms.uAmp.value, 0.14 + mouse.vel * 0.14 + c * 0.05, 0.06);
       cur.heat = lerp(cur.heat, c * 0.55 + mouse.vel * 0.28, 0.05);
       blobUniforms.uHeat.value = cur.heat;
-      innerCore.material.color.copy(ACCENT_MINT).multiplyScalar(cur.heat * 5.2);
+      innerCore.material.color.copy(ACCENT_MINT).multiplyScalar(cur.heat * 4.8);
 
       pUniforms.uTime.value = t;
       pUniforms.uMorph.value = m;
       pUniforms.uSwirl.value = 1 + h * 1.8;
-      // Visible cleanly across hero & pinned morph & CTA, fades nicely when inactive
-      pUniforms.uAlpha.value = intro * lerp(0.75, 1.18, mi);
+      // Softened behind HeroHoloStage in hero (0.46), rises smoothly to full presence in #neural-story (1.12)
+      pUniforms.uAlpha.value = intro * lerp(0.46, 1.12, mi);
 
       camera.position.x = mouse.sx * 0.25;
       camera.position.y = -mouse.sy * 0.18;
       camera.lookAt(0, 0, 0);
 
-      bloom.strength = lerp(0.42, 0.58, c);
+      bloomEffect.intensity = lerp(0.38, 0.52, c);
       if (useBloom) {
-        composer.render();
+        composer.render(dt);
       } else {
         renderer.render(scene, camera);
       }
-      adapt(dt);
+      statsInstance?.update();
     };
 
-    frame();
+    const frame = () => {
+      if (disposed) return;
+      rafId = requestAnimationFrame(frame);
+      const rawDt = clock.getDelta();
+      const dt = Math.min(rawDt, 0.05);
+      const S = stateRef.current;
+      if (!S.active || document.hidden) return;
+      renderOnce(dt);
+      adapt(rawDt);
+    };
+
+    // Always render 1 crisp initial frame; skip rAF loop in static mode
+    renderOnce(0);
+    if (!isStatic) {
+      frame();
+    }
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
+      statsInstance?.dom?.remove?.();
       envTex.dispose();
       blobGeo.dispose();
       blobMat.dispose();
@@ -595,7 +642,7 @@ export default function LumenNeuralScene({ stateRef }) {
       composer.dispose();
       renderer.dispose();
     };
-  }, [stateRef]);
+  }, [stateRef, effectiveQuality, onSlowFrames]);
 
   return (
     <canvas
