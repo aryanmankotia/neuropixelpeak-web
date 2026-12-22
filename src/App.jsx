@@ -9,6 +9,7 @@ import Navbar from './components/Navbar';
 import BlurReveal from './components/BlurReveal';
 import SignalLab from './components/SignalLab';
 import AxionShowcase from './components/AxionShowcase';
+import VisionShowcase from './components/VisionShowcase';
 import RadiantTransition from './components/RadiantTransition';
 import LumenNeuralScene from './components/LumenNeuralScene';
 import ColophonModal from './components/ColophonModal';
@@ -424,6 +425,37 @@ export default function App() {
 
             {/* Right column intentionally open for persistent 3D morph subject */}
             <div className="morph-visual-spacer" aria-hidden="true" />
+          </div>
+        </section>
+
+        {/* ======================== VISION FILM & MOTION GALLERY (NEON CINEMA) ======================== */}
+        <section id="vision-film" className="section section-neon-cinema">
+          <div className="neon-section-glow" aria-hidden="true" />
+          <div className="container section-z">
+            <BlurReveal>
+              <div className="eyebrow neon-eyebrow">
+                <span className="copper-rule" />
+                <span>01 · Cinematic Showcase &amp; Motion Studies</span>
+              </div>
+              <div className="split-intro">
+                <div>
+                  <h2 className="heading-lg neon-heading">Neural Intelligence in Motion.</h2>
+                  <p className="lead" style={{ marginTop: '1rem' }}>
+                    A precision-graded visual reel and curated sequence of atmospheric motion
+                    plates illustrating NeuroPixelPeak&apos;s non-invasive architecture,
+                    adaptive feedback loops, and spatial system language.
+                  </p>
+                </div>
+                <p className="split-intro-note">
+                  Every frame is cleanly cropped, color-graded for high-contrast obsidian
+                  displays, and optimized for silky playback across desktop and mobile.
+                </p>
+              </div>
+            </BlurReveal>
+
+            <BlurReveal delay={0.08}>
+              <VisionShowcase isReducedMotion={isReducedMotion} />
+            </BlurReveal>
           </div>
         </section>
 

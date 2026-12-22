@@ -8,6 +8,7 @@ export const SITE_META = {
 
 export const NAV_LINKS = [
   { label: 'Neural Story', href: '#neural-story' },
+  { label: 'Vision Film', href: '#vision-film' },
   { label: 'AXION', href: '#axion' },
   { label: 'Signal Lab', href: '#signal-lab' },
   { label: 'TSC-1n', href: '#tsc1n' },
