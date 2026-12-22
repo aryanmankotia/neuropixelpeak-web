@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { withViewTransition } from '../utils/viewTransition';
 
 const MODES = [
   {
@@ -189,7 +190,7 @@ export default function SignalLab() {
               role="tab"
               aria-selected={mode === m.id}
               className={`lab-mode-btn ${mode === m.id ? 'active' : ''}`}
-              onClick={() => setMode(m.id)}
+              onClick={() => withViewTransition(() => setMode(m.id))}
             >
               {m.label}
             </button>

@@ -7,11 +7,39 @@ export const SITE_META = {
 };
 
 export const NAV_LINKS = [
+  { label: 'Neural Story', href: '#neural-story' },
   { label: 'AXION', href: '#axion' },
   { label: 'Signal Lab', href: '#signal-lab' },
   { label: 'TSC-1n', href: '#tsc1n' },
   { label: 'Research & IP', href: '#research-ip' },
   { label: 'Team', href: '#team' },
+];
+
+export const MORPH_STAGES = [
+  {
+    index: '01',
+    eyebrow: 'Stage 01 · posA · Signal Formation',
+    title: 'Neural signal formation',
+    description:
+      'Non-invasive surface EEG captures continuous, multi-channel cortical rhythms from noisy real-world environments without surgical implants.',
+    tags: ['Surface EEG', 'Noise-Aware', 'Non-Invasive'],
+  },
+  {
+    index: '02',
+    eyebrow: 'Stage 02 · posB · Connectivity & Processing',
+    title: 'Neural connectivity & processing',
+    description:
+      'Multi-paradigm decoders map distributed intent patterns across cortical regions while filtering physiological drift and transient artifacts.',
+    tags: ['Connectome Map', 'Intent Decoders', 'Uncertainty Filter'],
+  },
+  {
+    index: '03',
+    eyebrow: 'Stage 03 · posC · Adaptive Intelligence',
+    title: 'Adaptive intelligence & feedback',
+    description:
+      'AXION arbitrates persistent intent in real time, closing the loop between human intention, assistive action, and neurorehabilitative feedback.',
+    tags: ['Closed-Loop', 'Shared Control', 'Human Agency'],
+  },
 ];
 
 export const AXION_FAMILIES = [

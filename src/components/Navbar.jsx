@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
-import { NAV_LINKS, SITE_META } from '../data/content';
+import { NAV_LINKS } from '../data/content';
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -17,20 +17,12 @@ export default function Navbar() {
     <>
       <header className={`navbar ${scrolled ? 'scrolled' : ''}`}>
         <div className="container navbar-inner">
-          <a href="#top" className="brand" aria-label="NeuroPixelPeak home">
-            <span className="brand-mark" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M3 17L8.5 6.5L13 13.5L16.5 9L21 17"
-                  stroke="#38BDF8"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <circle cx="8.5" cy="6.5" r="1.8" fill="#2DD4BF" />
-              </svg>
-            </span>
-            <span>{SITE_META.brand}</span>
+          <a href="#top" className="brand brand-logo-link" aria-label="NeuroPixelPeak home">
+            <img
+              src="/images/neuropixelpeak-logo-crop.png"
+              alt="NeuroPixelPeak"
+              className="nav-brand-logo"
+            />
           </a>
 
           <nav aria-label="Primary navigation">
@@ -57,6 +49,7 @@ export default function Navbar() {
             <Menu size={18} />
           </button>
         </div>
+        <div className="nav-scroll-progress" aria-hidden="true" />
       </header>
 
       {open && (

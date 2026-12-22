@@ -1,27 +1,40 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
-import { motion } from 'framer-motion';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, ArrowUpRight, CheckCircle2, Mail } from 'lucide-react';
 import Navbar from './components/Navbar';
-import NeuralHeroCanvas from './components/NeuralHeroCanvas';
 import BlurReveal from './components/BlurReveal';
 import SignalLab from './components/SignalLab';
-import FluidNeuralCanvas from './components/FluidNeuralCanvas';
-import ComputeGalaxyCanvas from './components/ComputeGalaxyCanvas';
+import AxionShowcase from './components/AxionShowcase';
 import RadiantTransition from './components/RadiantTransition';
+import LumenNeuralScene from './components/LumenNeuralScene';
+import { withViewTransition } from './utils/viewTransition';
 import {
   AXION_FAMILIES,
   AXION_PIPELINE,
   BACKING_ITEMS,
   IP_PORTFOLIO,
+  MORPH_STAGES,
   ROADMAP_STAGES,
   SITE_META,
   TEAM,
   TSC1N_PILLARS,
 } from './data/content';
 
+// Lazy-load secondary Radiant Canvas / WebGL effects
+const LuminousSiltCanvas = lazy(() => import('./components/radiant/LuminousSiltCanvas'));
+const MagneticFieldCanvas = lazy(() => import('./components/radiant/MagneticFieldCanvas'));
+const NavierStokesCanvas = lazy(() => import('./components/radiant/NavierStokesCanvas'));
+const PhaseTransitionCanvas = lazy(() => import('./components/radiant/PhaseTransitionCanvas'));
+
+gsap.registerPlugin(ScrollTrigger);
+
 export default function App() {
   const [pipelineMode, setPipelineMode] = useState('axion');
+  const [activeMorphStage, setActiveMorphStage] = useState(0);
+  const [morphProgress, setMorphProgress] = useState(0);
+  const [prefersReduced, setPrefersReduced] = useState(false);
   const [formState, setFormState] = useState({
     name: '',
     email: '',
@@ -30,78 +43,256 @@ export default function App() {
   });
   const [submitted, setSubmitted] = useState(false);
 
-  // Smooth elastic scrolling with Lenis (respects reduced motion)
+  // Shared mutable state driven by GSAP ScrollTrigger -> persistent Lumen 3D scene
+  const glStateRef = useRef({
+    hero: 0,
+    morph: 0,
+    morphIn: 0,
+    cta: 0,
+    intro: 1,
+    active: true,
+  });
+
+  const rootRef = useRef(null);
+
   useEffect(() => {
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReduced(mq.matches);
+    const onChange = (e) => setPrefersReduced(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
 
-    const lenis = new Lenis({
-      duration: 1.1,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
-    });
+  // Single Lenis + GSAP ScrollTrigger engine + Lumen 3D choreography
+  useEffect(() => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const S = glStateRef.current;
 
-    let rafId;
-    const raf = (time) => {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    };
-    rafId = requestAnimationFrame(raf);
+    // Intro ramp for persistent 3D core
+    if (!reduce) {
+      S.intro = 0;
+      const start = performance.now();
+      const stepIntro = (now) => {
+        S.intro = Math.min(1, (now - start) / 1600);
+        if (S.intro < 1) requestAnimationFrame(stepIntro);
+      };
+      requestAnimationFrame(stepIntro);
+    } else {
+      S.intro = 1;
+    }
+
+    let lenis = null;
+    let tickerFn = null;
+    if (!reduce) {
+      lenis = new Lenis({
+        lerp: 0.085,
+        smoothWheel: true,
+        wheelMultiplier: 0.95,
+      });
+      lenis.on('scroll', ScrollTrigger.update);
+      tickerFn = (t) => lenis.raf(t * 1000);
+      gsap.ticker.add(tickerFn);
+      gsap.ticker.lagSmoothing(0);
+    }
+
+    // Pause persistent WebGL scene when no [data-gl] section is near the viewport
+    const visibleGl = new Set();
+    const glObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) visibleGl.add(en.target);
+          else visibleGl.delete(en.target);
+        });
+        S.active = visibleGl.size > 0;
+      },
+      { rootMargin: '12% 0px' }
+    );
+    document.querySelectorAll('[data-gl]').forEach((el) => glObserver.observe(el));
+
+    const ctx = gsap.context(() => {
+      // Hero -> morph -> CTA scroll choreography
+      ScrollTrigger.create({
+        trigger: '.hero',
+        start: 'top top',
+        endTrigger: '#neural-story',
+        end: 'top center',
+        scrub: true,
+        onUpdate: (s) => {
+          S.hero = s.progress;
+        },
+      });
+
+      ScrollTrigger.create({
+        trigger: '#neural-story',
+        start: 'top bottom',
+        end: 'top top',
+        scrub: true,
+        onUpdate: (s) => {
+          S.morphIn = s.progress;
+        },
+      });
+
+      // Piecewise hold/travel morph curve from Lumen:
+      // Stage 0 (Neural Signal Formation) -> Stage 1 (Connectivity) -> Stage 2 (Adaptive Intelligence)
+      const mapMorph = (p) => {
+        if (p < 0.14) return 0;
+        if (p < 0.42) return (p - 0.14) / 0.28;
+        if (p < 0.58) return 1;
+        if (p < 0.86) return 1 + (p - 0.58) / 0.28;
+        return 2;
+      };
+
+      ScrollTrigger.create({
+        trigger: '#neural-story',
+        start: 'top top',
+        end: () => `+=${window.innerHeight * 2.4}`,
+        pin: !reduce,
+        scrub: true,
+        onUpdate: (s) => {
+          const m = mapMorph(s.progress);
+          S.morph = m;
+          setMorphProgress(s.progress);
+          const stageIdx = m < 0.5 ? 0 : m < 1.5 ? 1 : 2;
+          setActiveMorphStage((prev) => (prev === stageIdx ? prev : stageIdx));
+        },
+      });
+
+      ScrollTrigger.create({
+        trigger: '#contact',
+        start: 'top bottom',
+        end: 'top 25%',
+        scrub: true,
+        onUpdate: (s) => {
+          S.cta = s.progress;
+        },
+      });
+
+      if (!reduce) {
+        gsap.from('.hero-stagger', {
+          y: 26,
+          opacity: 0,
+          duration: 1.0,
+          stagger: 0.09,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+        });
+
+        // Subtle console 3D tilt-in adapted from Lumen
+        gsap.fromTo(
+          '.signal-console-frame',
+          { rotateX: 16, scale: 0.94, y: 36 },
+          {
+            rotateX: 0,
+            scale: 1,
+            y: 0,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: '.signal-console-stage',
+              start: 'top 92%',
+              end: 'top 35%',
+              scrub: 0.5,
+            },
+          }
+        );
+
+        // Stacking cards scale/darken polish adapted from Lumen
+        const stackCards = gsap.utils.toArray('.family-card-stack');
+        stackCards.forEach((card, i) => {
+          gsap.fromTo(
+            card,
+            { y: 32, opacity: 0.25 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.85,
+              delay: i * 0.07,
+              ease: 'power3.out',
+              scrollTrigger: { trigger: card, start: 'top 88%' },
+            }
+          );
+        });
+      }
+    }, rootRef);
+
+    const onLoadRefresh = () => ScrollTrigger.refresh();
+    window.addEventListener('load', onLoadRefresh);
 
     return () => {
-      cancelAnimationFrame(rafId);
-      lenis.destroy();
+      window.removeEventListener('load', onLoadRefresh);
+      glObserver.disconnect();
+      ctx.revert();
+      if (tickerFn) gsap.ticker.remove(tickerFn);
+      if (lenis) lenis.destroy();
     };
   }, []);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setSubmitted(true);
+    withViewTransition(() => setSubmitted(true));
   };
 
   return (
-    <div id="top">
+    <div id="top" ref={rootRef}>
       <div className="grain-overlay" aria-hidden="true" />
       <Navbar />
 
+      {/* Single Persistent Lumen-Adapted 3D Neural Scene */}
+      <LumenNeuralScene stateRef={glStateRef} />
+
       <main>
-        {/* ======================== HERO ======================== */}
-        <section className="hero" aria-label="NeuroPixelPeak introduction">
-          <NeuralHeroCanvas />
+        {/* ======================== HERO (OPENHERO VIDEO + LOGO + LUMEN 3D) ======================== */}
+        <section className="hero" data-gl="hero" aria-label="NeuroPixelPeak introduction">
+          {/* OpenHero Bio Tech Computing Interface background video */}
+          {!prefersReduced && (
+            <video
+              className="hero-video-bg"
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              aria-hidden="true"
+            >
+              <source src="/video/bio-tech-hero.mp4" type="video/mp4" />
+            </video>
+          )}
+          <div className="hero-video-scrim" aria-hidden="true" />
           <div className="hero-vignette" aria-hidden="true" />
 
           <div className="container">
-            <motion.div
-              className="hero-content"
-              initial={{ opacity: 0, y: 26 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <div className="eyebrow">
-                <span className="copper-rule" />
+            <div className="hero-content">
+              <div className="hero-stagger hero-brand-badge">
+                <img
+                  src="/images/neuropixelpeak-mark.png"
+                  alt="NeuroPixelPeak neural peak emblem"
+                  className="hero-brand-mark"
+                />
                 <span>{SITE_META.tagline}</span>
               </div>
-              <h1 className="heading-xl">
+
+              <h1 className="heading-xl hero-stagger">
                 Restoring action
                 <br />
                 through neural intent.
               </h1>
-              <p className="hero-sub">
+
+              <p className="hero-sub hero-stagger">
                 We build adaptive, non-invasive neural interface software paired with
                 exploratory neural silicon research — designed to bridge human intention
                 and purposeful action.
               </p>
-              <div className="btn-row">
+
+              <div className="btn-row hero-stagger">
                 <a href="#axion" className="btn btn-primary">
                   Explore AXION <ArrowRight size={16} />
                 </a>
-                <a href="#contact" className="btn btn-ghost">
-                  Partner &amp; Seed Inquiry
+                <a href="#neural-story" className="btn btn-ghost">
+                  See 3-Stage Architecture
                 </a>
               </div>
-            </motion.div>
+            </div>
 
-            <div className="hero-meta-bar">
+            <div className="hero-meta-bar hero-stagger">
               <span>
                 Software Platform &nbsp;·&nbsp; <strong>AXION</strong>
               </span>
@@ -118,55 +309,108 @@ export default function App() {
           </div>
         </section>
 
-        {/* ======================== AXION ======================== */}
-        <section id="axion" className="section section-dark" style={{ overflow: 'hidden' }}>
-          <FluidNeuralCanvas />
-          <div className="container" style={{ position: 'relative', zIndex: 2 }}>
-            <div className="split-grid">
-              <BlurReveal>
-                <div className="eyebrow">
-                  <span className="copper-rule" />
-                  <span>01 · Neural Intelligence Platform</span>
+        {/* ======================== PINNED 3-STAGE 3D NEURAL STORY (LUMEN CHOREOGRAPHY) ======================== */}
+        <section id="neural-story" className="morph-section" data-gl="morph" aria-label="Three-stage neural architecture">
+          <div className="container morph-inner">
+            <div className="morph-copy-col">
+              <div className="eyebrow">
+                <span className="copper-rule" />
+                <span>Persistent 3D Sequence · Interactive</span>
+              </div>
+
+              <div className="morph-stage-card">
+                <div className="morph-stage-meta">
+                  <span className="morph-stage-num">
+                    {MORPH_STAGES[activeMorphStage].index} / 03
+                  </span>
+                  <span className="morph-stage-eyebrow">
+                    {MORPH_STAGES[activeMorphStage].eyebrow}
+                  </span>
                 </div>
-                <h2 className="heading-lg">Meet AXION.</h2>
-                <p className="lead" style={{ marginTop: '1.25rem' }}>
-                  <em>Adaptive eXperience &amp; Intelligence for Optimized Neurofeedback.</em>{' '}
-                  Rather than treating neural decoding as a brittle one-shot trigger, AXION
-                  sits above decoders as an intelligence layer that interprets intent context,
-                  rejects noise, and preserves human agency.
+
+                <h2 className="heading-lg morph-title">
+                  {MORPH_STAGES[activeMorphStage].title}
+                </h2>
+                <p className="lead morph-desc">
+                  {MORPH_STAGES[activeMorphStage].description}
                 </p>
-                <p style={{ color: 'var(--ink-subtle)', marginTop: '1rem', maxWidth: '56ch', fontSize: '0.94rem' }}>
+
+                <div className="morph-tags">
+                  {MORPH_STAGES[activeMorphStage].tags.map((tag) => (
+                    <span key={tag} className="morph-tag">{tag}</span>
+                  ))}
+                </div>
+
+                <div className="morph-rail" aria-hidden="true">
+                  <div
+                    className="morph-rail-fill"
+                    style={{ transform: `scaleX(${Math.max(0.06, morphProgress)})` }}
+                  />
+                </div>
+
+                <div className="morph-step-pills" role="tablist" aria-label="Neural stages">
+                  {MORPH_STAGES.map((st, idx) => (
+                    <button
+                      key={st.index}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeMorphStage === idx}
+                      className={activeMorphStage === idx ? 'active' : ''}
+                      onClick={() => {
+                        withViewTransition(() => setActiveMorphStage(idx));
+                        glStateRef.current.morph = idx;
+                      }}
+                    >
+                      {st.index} · {idx === 0 ? 'Signal' : idx === 1 ? 'Connect' : 'Adapt'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Right column intentionally open for persistent 3D morph subject */}
+            <div className="morph-visual-spacer" aria-hidden="true" />
+          </div>
+        </section>
+
+        {/* ======================== AXION (RADIANT LUMINOUS SILT + REAL BLUEPRINT/RENDER) ======================== */}
+        <section id="axion" className="section section-dark section-layered">
+          <Suspense fallback={null}>
+            <LuminousSiltCanvas className="opacity-silt" />
+          </Suspense>
+
+          <div className="container section-z">
+            <BlurReveal>
+              <div className="eyebrow">
+                <span className="copper-rule" />
+                <span>01 · Neural Intelligence Platform</span>
+              </div>
+              <div className="split-intro">
+                <div>
+                  <h2 className="heading-lg">Meet AXION.</h2>
+                  <p className="lead" style={{ marginTop: '1rem' }}>
+                    <em>Adaptive eXperience &amp; Intelligence for Optimized Neurofeedback.</em>{' '}
+                    Rather than treating neural decoding as a brittle one-shot trigger, AXION
+                    sits above decoders as an intelligence layer that interprets intent context,
+                    rejects noise, and preserves human agency.
+                  </p>
+                </div>
+                <p className="split-intro-note">
                   Sensor-agnostic and non-invasive by design, AXION runs on multi-channel
                   surface EEG streams without surgical barriers. Current progress represents
                   recorded-data software validation; live clinical evaluation remains ahead.
                 </p>
-              </BlurReveal>
+              </div>
+            </BlurReveal>
 
-              <BlurReveal delay={0.12}>
-                <div className="visual-frame">
-                  <img
-                    src="/images/axion-sensor.jpg"
-                    alt="Conceptual industrial design of a minimalist non-invasive EEG headset"
-                    />
-                  <div className="visual-caption">
-                    Conceptual sensor-agnostic interface · Pre-clinical stage
-                  </div>
-                </div>
-              </BlurReveal>
-            </div>
+            {/* Real Supplied AXION Blueprint vs. Clinical Render Showcase */}
+            <BlurReveal delay={0.08} className="showcase-wrap">
+              <AxionShowcase />
+            </BlurReveal>
 
-            {/* Interactive Architecture Pipeline */}
+            {/* Interactive Architecture Pipeline (Lumen-style Bento surface) */}
             <BlurReveal className="pipeline-wrap" delay={0.08}>
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '1rem',
-                  marginBottom: '1rem',
-                }}
-              >
+              <div className="pipeline-header">
                 <div>
                   <h3 className="heading-md">Beyond a decoded output</h3>
                   <p style={{ color: 'var(--ink-muted)', fontSize: '0.92rem', marginTop: '0.25rem' }}>
@@ -180,7 +424,7 @@ export default function App() {
                     role="tab"
                     aria-selected={pipelineMode === 'conventional'}
                     className={pipelineMode === 'conventional' ? 'active' : ''}
-                    onClick={() => setPipelineMode('conventional')}
+                    onClick={() => withViewTransition(() => setPipelineMode('conventional'))}
                   >
                     Conventional BCI
                   </button>
@@ -189,7 +433,7 @@ export default function App() {
                     role="tab"
                     aria-selected={pipelineMode === 'axion'}
                     className={pipelineMode === 'axion' ? 'active' : ''}
-                    onClick={() => setPipelineMode('axion')}
+                    onClick={() => withViewTransition(() => setPipelineMode('axion'))}
                   >
                     AXION Loop
                   </button>
@@ -215,60 +459,85 @@ export default function App() {
               </div>
             </BlurReveal>
 
-            {/* Three Application Families */}
+            {/* Three Application Families — Bento Grid */}
             <div className="families-grid">
-              {AXION_FAMILIES.map((fam, i) => (
-                <BlurReveal key={fam.id} delay={i * 0.08}>
-                  <article className="family-card">
-                    <div>
-                      <div className="family-top">
-                        <span className="family-index">{fam.index} · {fam.category}</span>
-                        <span className={`stage-label ${fam.stageTone}`}>{fam.stage}</span>
-                      </div>
-                      <h3 className="heading-md">{fam.name}</h3>
-                      <p>{fam.description}</p>
+              {AXION_FAMILIES.map((fam) => (
+                <article key={fam.id} className="family-card family-card-stack">
+                  <div>
+                    <div className="family-top">
+                      <span className="family-index">{fam.index} · {fam.category}</span>
+                      <span className={`stage-label ${fam.stageTone}`}>{fam.stage}</span>
                     </div>
-                    <div className="family-foot">{fam.detail}</div>
-                  </article>
-                </BlurReveal>
+                    <h3 className="heading-md">{fam.name}</h3>
+                    <p>{fam.description}</p>
+                  </div>
+                  <div className="family-foot">{fam.detail}</div>
+                </article>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ======================== SIGNAL LAB ======================== */}
-        <section id="signal-lab" className="section section-navy">
-          <div className="container">
+        {/* ======================== SIGNAL LAB (RADIANT PHASE TRANSITION + CONSOLE MOCKUP) ======================== */}
+        <section id="signal-lab" className="section section-navy section-layered">
+          <Suspense fallback={null}>
+            <PhaseTransitionCanvas className="opacity-phase" />
+          </Suspense>
+
+          <div className="container section-z">
             <BlurReveal>
               <div className="eyebrow">
                 <span className="copper-rule" />
-                <span>02 · Interactive Simulation</span>
+                <span>02 · Adaptive Intelligence &amp; Signal Lab</span>
               </div>
               <h2 className="heading-lg">Interaction should adapt to the individual.</h2>
               <p className="lead" style={{ marginTop: '1rem' }}>
-                Biological signals drift continuously with fatigue and cognitive load.
-                Switch modes below to see how shared-control arbitration stabilizes
+                Biological signals drift continuously between ordered baseline and high-entropy
+                fatigue. Switch modes below to inspect how shared-control arbitration stabilizes
                 uncertain input while keeping the user central in the loop.
               </p>
             </BlurReveal>
 
-            <BlurReveal delay={0.1}>
-              <SignalLab />
-            </BlurReveal>
+            <div className="signal-console-stage">
+              <div className="signal-console-frame">
+                <div className="console-chrome-bar" aria-hidden="true">
+                  <span className="console-dots"><i /><i /><i /></span>
+                  <span className="console-title">AXION // Signal Arbitration Monitor · Simulation</span>
+                  <span className="console-status">Pre-Clinical Demo</span>
+                </div>
+                <SignalLab />
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* ======================== TSC-1n ======================== */}
-        <section id="tsc1n" className="section section-dark" style={{ overflow: 'hidden' }}>
-          <ComputeGalaxyCanvas />
-          <div className="container" style={{ position: 'relative', zIndex: 2 }}>
+        {/* ======================== SELECTIVE RADIANT NAVIER-STOKES TRANSITION ======================== */}
+        <section className="fluid-divider-band" aria-hidden="true">
+          <Suspense fallback={null}>
+            <NavierStokesCanvas />
+          </Suspense>
+          <div className="fluid-divider-overlay">
+            <div className="container fluid-divider-copy">
+              <span>Parallel Deep-Tech Track</span>
+              <strong>From Adaptive Software to Dedicated Neural Silicon</strong>
+            </div>
+          </div>
+        </section>
+
+        {/* ======================== TSC-1n (RADIANT MAGNETIC FIELD) ======================== */}
+        <section id="tsc1n" className="section section-dark section-layered">
+          <Suspense fallback={null}>
+            <MagneticFieldCanvas className="opacity-mag" />
+          </Suspense>
+
+          <div className="container section-z">
             <div className="split-grid">
               <BlurReveal delay={0.08}>
                 <div className="visual-frame">
                   <img
                     src="/images/tsc1n-chip.jpg"
                     alt="Conceptual macro render of a neuromorphic semiconductor wafer representing TSC-1n R&D"
-                    />
+                  />
                   <div className="visual-caption">
                     {SITE_META.subBrand} · Conceptual silicon visualization
                   </div>
@@ -424,8 +693,8 @@ export default function App() {
         </section>
 
         {/* ======================== CONTACT & SEED ROUND ======================== */}
-        <section id="contact" className="section section-navy">
-          <div className="container">
+        <section id="contact" className="section section-navy section-cta" data-gl="cta">
+          <div className="container section-z">
             <div className="contact-grid">
               <BlurReveal>
                 <div className="eyebrow">
@@ -442,17 +711,8 @@ export default function App() {
                   physical FPGA verification.
                 </p>
 
-                <div
-                  style={{
-                    marginTop: '2.25rem',
-                    paddingTop: '1.5rem',
-                    borderTop: '1px solid var(--border-dark)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.85rem',
-                  }}
-                >
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.74rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--accent-teal)' }}>
+                <div className="contact-meta">
+                  <div className="contact-phase-label">
                     Primary Seed Phase · Open for Discussion
                   </div>
                   <p style={{ fontSize: '0.94rem', color: 'var(--ink-muted)' }}>
@@ -462,18 +722,7 @@ export default function App() {
                     <strong style={{ color: 'var(--ink-light)' }}>TSC-1n</strong> FPGA
                     validation.
                   </p>
-                  <a
-                    href={`mailto:${SITE_META.email}`}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                      color: 'var(--ink-light)',
-                      textDecoration: 'none',
-                      marginTop: '0.5rem',
-                      fontSize: '0.95rem',
-                    }}
-                  >
+                  <a href={`mailto:${SITE_META.email}`} className="contact-email-link">
                     <Mail size={16} color="#38bdf8" />
                     <span>{SITE_META.email}</span>
                     <ArrowUpRight size={14} color="#64748b" />
@@ -562,29 +811,23 @@ export default function App() {
         </section>
       </main>
 
-      {/* ======================== FOOTER ======================== */}
+      {/* ======================== FOOTER (WITH OFFICIAL LOGO) ======================== */}
       <footer className="footer">
         <div className="container">
           <div className="footer-top">
-            <div className="brand">
-              <span className="brand-mark" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path
-                    d="M3 17L8.5 6.5L13 13.5L16.5 9L21 17"
-                    stroke="#38BDF8"
-                    strokeWidth="2.1"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </span>
-              <span>NeuroPixelPeak Private Limited</span>
-            </div>
-            <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
-              <a href="#axion" style={{ color: 'inherit', textDecoration: 'none' }}>AXION</a>
-              <a href="#tsc1n" style={{ color: 'inherit', textDecoration: 'none' }}>TSC-1n</a>
-              <a href="#research-ip" style={{ color: 'inherit', textDecoration: 'none' }}>Research &amp; IP</a>
-              <a href="#team" style={{ color: 'inherit', textDecoration: 'none' }}>Team</a>
+            <a href="#top" className="brand-logo-link" aria-label="NeuroPixelPeak home">
+              <img
+                src="/images/neuropixelpeak-logo-crop.png"
+                alt="NeuroPixelPeak Private Limited"
+                className="footer-brand-logo"
+              />
+            </a>
+            <div className="footer-links">
+              <a href="#neural-story">Neural Story</a>
+              <a href="#axion">AXION</a>
+              <a href="#tsc1n">TSC-1n</a>
+              <a href="#research-ip">Research &amp; IP</a>
+              <a href="#team">Team</a>
             </div>
           </div>
 
@@ -592,7 +835,7 @@ export default function App() {
             <span>© {new Date().getFullYear()} NeuroPixelPeak Private Limited · From India to the World.</span>
             <span>
               Pre-clinical R&amp;D disclosures: software benchmarks are not clinical claims;
-              patent applications are not granted patents.
+              patent applications are not granted patents. Visual tech acknowledgements: Lumen, Radiant, OpenHero (MIT).
             </span>
           </div>
         </div>

@@ -1013,3 +1013,833 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Approved Visual Stack Upgrade: Lumen 3D + OpenHero Video + Radiant Effects
+   + Official NeuroPixelPeak Logo + AXION Blueprint-to-Reality Showcase
+   ========================================================================== */
+
+/* Official NeuroPixelPeak Logo */
+.brand-logo-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  line-height: 0;
+}
+
+.nav-brand-logo {
+  height: 44px;
+  width: auto;
+  object-fit: contain;
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.25));
+  transition: transform 0.25s var(--ease-elastic);
+}
+
+.nav-brand-logo:hover {
+  transform: scale(1.03);
+}
+
+.footer-brand-logo {
+  height: 54px;
+  width: auto;
+  object-fit: contain;
+  mix-blend-mode: screen;
+}
+
+/* Single Persistent Lumen-Adapted 3D Neural Scene */
+.lumen-gl-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Hero OpenHero background video layer */
+.hero {
+  background: #04080f;
+}
+
+.hero-video-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.34;
+  filter: saturate(0.85) contrast(1.08) hue-rotate(-6deg);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-video-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 74% 48%, rgba(4, 8, 15, 0.16) 0%, rgba(4, 8, 15, 0.72) 55%, rgba(4, 8, 15, 0.94) 100%),
+    linear-gradient(180deg, rgba(4, 8, 15, 0.58) 0%, rgba(4, 8, 15, 0.35) 50%, #04080f 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero .container {
+  position: relative;
+  z-index: 3;
+}
+
+.hero-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.42rem 1rem 0.42rem 0.52rem;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  background: rgba(7, 14, 22, 0.72);
+  backdrop-filter: blur(12px);
+  margin-bottom: 1.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-teal);
+}
+
+.hero-brand-mark {
+  height: 28px;
+  width: auto;
+  object-fit: contain;
+  mix-blend-mode: screen;
+}
+
+/* Layered sections hosting Radiant Canvas/WebGL backgrounds */
+.section-layered {
+  position: relative;
+  overflow: hidden;
+}
+
+.section-z {
+  position: relative;
+  z-index: 3;
+}
+
+.radiant-bg-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.opacity-silt { opacity: 0.48; }
+.opacity-phase { opacity: 0.42; }
+.opacity-mag { opacity: 0.46; }
+
+/* Make hero, morph, and CTA sit cleanly over persistent Lumen 3D canvas */
+.morph-section {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  z-index: 2;
+  background: transparent;
+  padding: 5.5rem 0;
+}
+
+.morph-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 3rem;
+  align-items: center;
+}
+
+.morph-stage-card {
+  background: rgba(7, 14, 22, 0.76);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: var(--radius-lg);
+  padding: clamp(1.75rem, 3.2vw, 2.75rem);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(224, 242, 254, 0.08);
+}
+
+.morph-stage-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.1rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.morph-stage-num {
+  color: var(--accent-cyan);
+  font-weight: 600;
+}
+
+.morph-stage-eyebrow {
+  color: var(--ink-muted);
+}
+
+.morph-title {
+  margin-bottom: 0.9rem;
+}
+
+.morph-desc {
+  max-width: 48ch;
+  margin-bottom: 1.4rem;
+}
+
+.morph-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.65rem;
+}
+
+.morph-tag {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid rgba(45, 212, 191, 0.28);
+  background: rgba(45, 212, 191, 0.08);
+  color: #a7f3d0;
+}
+
+.morph-rail {
+  width: 100%;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 1.1rem;
+}
+
+.morph-rail-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #38bdf8, #2dd4bf);
+  transition: transform 0.12s linear;
+}
+
+.morph-step-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.morph-step-pills button {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  padding: 0.42rem 0.78rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.morph-step-pills button.active {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(56, 189, 248, 0.16);
+  color: #e0f2fe;
+}
+
+.morph-visual-spacer {
+  min-height: 280px;
+}
+
+/* Split intro above AXION showcase */
+.split-intro {
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr;
+  gap: 2.5rem;
+  align-items: end;
+  margin-bottom: 2.5rem;
+}
+
+.split-intro-note {
+  color: var(--ink-muted);
+  font-size: 0.94rem;
+  line-height: 1.7;
+  padding-bottom: 0.25rem;
+}
+
+.showcase-wrap {
+  margin-bottom: 3rem;
+}
+
+/* Interactive AXION Blueprint-to-Reality Showcase */
+.axion-showcase {
+  background: rgba(6, 13, 24, 0.84);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.5);
+}
+
+.axion-showcase-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(12, 25, 38, 0.78);
+}
+
+.axion-view-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.axion-view-tabs button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 0.48rem 0.9rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.axion-view-tabs button.active {
+  border-color: rgba(45, 212, 191, 0.55);
+  background: rgba(45, 212, 191, 0.14);
+  color: #ecfeff;
+}
+
+.axion-stage-tag {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+}
+
+.axion-compare-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #04080f;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+
+.axion-compare-frame.is-split {
+  cursor: ew-resize;
+}
+
+.axion-compare-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.axion-blueprint-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.axion-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.3), #2dd4bf, rgba(56, 189, 248, 0.3));
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.axion-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid #2dd4bf;
+  background: rgba(4, 8, 15, 0.85);
+  box-shadow: 0 0 24px rgba(45, 212, 191, 0.45);
+  display: grid;
+  place-items: center;
+  color: #e0f2fe;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.axion-range-a11y {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: ew-resize;
+  z-index: 5;
+}
+
+.axion-corner-label {
+  position: absolute;
+  bottom: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.36rem 0.75rem;
+  border-radius: 6px;
+  background: rgba(4, 8, 15, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e0f2fe;
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+  z-index: 3;
+}
+
+.axion-corner-label.left { left: 1rem; }
+.axion-corner-label.right { right: 1rem; }
+
+.axion-spec-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(7, 14, 22, 0.85);
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.axion-spec-strip strong {
+  color: var(--ink-light);
+  font-weight: 500;
+}
+
+.pipeline-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+/* Signal Lab Lumen-style Console Frame */
+.signal-console-stage {
+  perspective: 1400px;
+  margin-top: 2.25rem;
+}
+
+.signal-console-frame {
+  transform-style: preserve-3d;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  background: rgba(6, 13, 24, 0.88);
+  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  backdrop-filter: blur(12px);
+}
+
+.console-chrome-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.72rem 1.15rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(12, 25, 38, 0.88);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+}
+
+.console-dots {
+  display: inline-flex;
+  gap: 0.4rem;
+}
+
+.console-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.35);
+}
+
+.console-dots i:first-child { background: #38bdf8; }
+.console-dots i:nth-child(2) { background: #2dd4bf; }
+
+.console-title {
+  color: var(--ink-muted);
+  letter-spacing: 0.06em;
+}
+
+.console-status {
+  color: var(--accent-teal);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.signal-console-frame .lab-panel {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  margin-top: 0;
+}
+
+/* Selective Radiant Navier-Stokes Atmospheric Fluid Transition Band */
+.fluid-divider-band {
+  position: relative;
+  height: clamp(180px, 24vw, 290px);
+  overflow: hidden;
+  background: #04080f;
+  z-index: 2;
+  border-top: 1px solid rgba(56, 189, 248, 0.12);
+  border-bottom: 1px solid rgba(45, 212, 191, 0.12);
+}
+
+.radiant-fluid-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.fluid-divider-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(90deg, rgba(4, 8, 15, 0.55) 0%, rgba(4, 8, 15, 0.18) 50%, rgba(4, 8, 15, 0.55) 100%);
+  pointer-events: none;
+}
+
+.fluid-divider-copy {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.fluid-divider-copy span {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-teal);
+}
+
+.fluid-divider-copy strong {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.6vw, 2rem);
+  font-weight: 500;
+  color: #f0f9ff;
+  letter-spacing: -0.02em;
+}
+
+/* CTA transparent tint so Lumen 3D core shines behind */
+.section-cta {
+  background: linear-gradient(180deg, rgba(10, 21, 32, 0.88) 0%, rgba(4, 8, 15, 0.72) 100%);
+}
+
+.contact-meta {
+  margin-top: 2.25rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border-dark);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.contact-phase-label {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-teal);
+}
+
+.contact-email-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ink-light);
+  text-decoration: none;
+  margin-top: 0.5rem;
+  font-size: 0.95rem;
+}
+
+.footer-links {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.footer-links a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Responsive adjustments */
+@media (max-width: 1024px) {
+  .split-intro {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .axion-spec-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .morph-inner {
+    grid-template-columns: 1fr;
+  }
+  .morph-visual-spacer {
+    min-height: 220px;
+  }
+}
+
+@media (max-width: 767px) {
+  .nav-brand-logo {
+    height: 36px;
+  }
+  .footer-brand-logo {
+    height: 44px;
+  }
+  .axion-spec-strip {
+    grid-template-columns: 1fr;
+  }
+  .axion-corner-label {
+    font-size: 0.62rem;
+    padding: 0.25rem 0.55rem;
+    bottom: 0.6rem;
+  }
+  .console-title {
+    display: none;
+  }
+  .morph-section {
+    min-height: auto;
+    padding: 4.5rem 0;
+  }
+  .morph-visual-spacer {
+    min-height: 160px;
+  }
+}
+
+/* ==========================================================================
+   Final Technology Enhancement Pass:
+   #1 Advanced CSS Rendering & Compositing (@property, color-mix oklch,
+      masked specular borders, content-visibility: auto)
+   #2 Same-Document View Transitions API styling
+   #3 Scoped Native CSS Scroll-Driven Animations (navbar hairline + subtle
+      compositor settle on non-GSAP elements)
+   + Browser-verified fixes (footer z-index/bg, mobile AXION label overlap)
+   ========================================================================== */
+
+/* Fix 1: Solid obsidian footer above persistent Lumen 3D canvas */
+.footer {
+  position: relative;
+  z-index: 4;
+  background: #04080f;
+}
+
+/* Fix 2: Prevent AXION Blueprint / Render corner label collision on phones */
+@media (max-width: 560px) {
+  .axion-corner-label {
+    font-size: 0.56rem;
+    letter-spacing: 0.04em;
+    padding: 0.22rem 0.45rem;
+    max-width: 44%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    bottom: 0.5rem;
+  }
+  .axion-corner-label.left { left: 0.5rem; }
+  .axion-corner-label.right { right: 0.5rem; }
+}
+
+/* #1: @property registered angle for GPU-composited specular border highlights */
+@property --npp-border-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 135deg;
+}
+
+.family-card,
+.morph-stage-card,
+.tsc-pillar,
+.signal-console-frame,
+.axion-showcase {
+  position: relative;
+}
+
+.family-card::before,
+.morph-stage-card::before,
+.tsc-pillar::before,
+.axion-showcase::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    var(--npp-border-angle),
+    rgba(56, 189, 248, 0.34),
+    rgba(45, 212, 191, 0.08) 42%,
+    rgba(255, 255, 255, 0.04) 68%,
+    rgba(45, 212, 191, 0.32)
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.55;
+  transition: opacity 0.35s ease, --npp-border-angle 0.7s var(--ease-elastic);
+}
+
+.family-card:hover::before,
+.morph-stage-card:hover::before,
+.tsc-pillar:hover::before,
+.axion-showcase:hover::before {
+  opacity: 1;
+  --npp-border-angle: 215deg;
+}
+
+/* Wide-gamut perceptually crisp cyan/mint gradients with progressive fallback */
+@supports (color: color-mix(in oklch, #38bdf8, #2dd4bf)) {
+  .morph-rail-fill {
+    background: linear-gradient(
+      90deg,
+      #38bdf8,
+      color-mix(in oklch, #38bdf8 48%, #2dd4bf),
+      #2dd4bf
+    );
+  }
+  .family-card::before,
+  .morph-stage-card::before,
+  .tsc-pillar::before,
+  .axion-showcase::before {
+    background: linear-gradient(
+      var(--npp-border-angle),
+      color-mix(in oklch, #38bdf8 62%, transparent),
+      color-mix(in oklch, #2dd4bf 16%, transparent) 42%,
+      rgba(255, 255, 255, 0.04) 68%,
+      color-mix(in oklch, #2dd4bf 58%, transparent)
+    );
+  }
+}
+
+/* Paint/layout containment strictly on non-pinned below-the-fold sections */
+#research-ip,
+#team {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 760px;
+}
+
+/* #2: Same-Document View Transitions API optical cross-morph */
+.morph-stage-card {
+  view-transition-name: npp-morph-card;
+}
+
+.axion-compare-frame {
+  view-transition-name: npp-axion-frame;
+}
+
+.pipeline-steps {
+  view-transition-name: npp-pipeline-steps;
+}
+
+.contact-form {
+  view-transition-name: npp-contact-form;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.22s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(npp-morph-card),
+::view-transition-new(npp-morph-card),
+::view-transition-old(npp-axion-frame),
+::view-transition-new(npp-axion-frame),
+::view-transition-old(npp-pipeline-steps),
+::view-transition-new(npp-pipeline-steps),
+::view-transition-old(npp-contact-form),
+::view-transition-new(npp-contact-form) {
+  animation-duration: 0.28s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* #3: Native CSS Scroll-Driven Animations (compositor thread, non-GSAP) */
+.nav-scroll-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1.5px;
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, #38bdf8, #2dd4bf);
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes npp-scroll-bar {
+      from { transform: scaleX(0); opacity: 0.9; }
+      to { transform: scaleX(1); opacity: 1; }
+    }
+    .nav-scroll-progress {
+      animation: npp-scroll-bar linear both;
+      animation-timeline: scroll(root block);
+    }
+
+    @keyframes npp-view-settle {
+      from { opacity: 0.72; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    #team .team-card,
+    #research-ip .roadmap-item {
+      animation: npp-view-settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 26%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+  }
+}
