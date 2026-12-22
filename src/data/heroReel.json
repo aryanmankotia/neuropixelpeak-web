@@ -1,0 +1,21 @@
+{
+  "durationSec": 7.4,
+  "width": 720,
+  "height": 720,
+  "aspectRatio": "1 / 1",
+  "hasDarkVoidBg": true,
+  "segments": [
+    {
+      "id": "act-1",
+      "label": "Neural Identity · Core Scan",
+      "startSec": 0,
+      "endSec": 3.04
+    },
+    {
+      "id": "act-2",
+      "label": "Active Intent · Synaptic Pulse",
+      "startSec": 2.72,
+      "endSec": 7.4
+    }
+  ]
+}
