@@ -1,44 +1,53 @@
 import { useEffect, useRef } from 'react';
+import { useViewportActive } from '../hooks/useViewportActive';
+import { useGpuTier } from '../hooks/useGpuTier';
 
 /**
- * Radiant-inspired lightweight generative shader wave divider between dark and cream bands.
+ * Lightweight generative wave divider between dark and cream bands.
+ * Pauses off-screen / hidden and renders a single crisp static frame under
+ * reduced motion or low-power mode.
  */
 export default function RadiantTransition({ variant = 'to-cream' }) {
   const canvasRef = useRef(null);
+  const isActive = useViewportActive(canvasRef, { rootMargin: '120px 0px' });
+  const { effectiveQuality } = useGpuTier();
+  const isActiveRef = useRef(isActive);
+  isActiveRef.current = isActive;
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) return undefined;
     const ctx = canvas.getContext('2d');
-    let rafId;
+    if (!ctx) return undefined;
+
+    let rafId = 0;
     let t = 0;
+    let w = 1;
+    let h = 84;
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      w = Math.max(1, rect.width);
+      h = Math.max(1, rect.height);
+      canvas.width = Math.max(1, Math.floor(w * dpr));
+      canvas.height = Math.max(1, Math.floor(h * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    resize();
-    window.addEventListener('resize', resize);
 
-    const draw = () => {
-      const w = canvas.getBoundingClientRect().width;
-      const h = canvas.getBoundingClientRect().height;
-      t += 0.015;
-
+    const paint = () => {
       ctx.fillStyle = variant === 'to-cream' ? '#070e16' : '#f3f0e9';
       ctx.fillRect(0, 0, w, h);
 
-      // Luminous aurora horizon glow
       const glow = ctx.createRadialGradient(w * 0.5, h * 0.6, 10, w * 0.5, h * 0.6, w * 0.52);
-      glow.addColorStop(0, variant === 'to-cream' ? 'rgba(56, 189, 248, 0.22)' : 'rgba(45, 212, 191, 0.16)');
+      glow.addColorStop(
+        0,
+        variant === 'to-cream' ? 'rgba(56, 189, 248, 0.22)' : 'rgba(45, 212, 191, 0.16)'
+      );
       glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, w, h);
 
-      // Flowing shader wave fill into next section
       ctx.beginPath();
       ctx.moveTo(0, h);
       for (let x = 0; x <= w; x += 6) {
@@ -53,7 +62,6 @@ export default function RadiantTransition({ variant = 'to-cream' }) {
       ctx.fillStyle = variant === 'to-cream' ? '#f3f0e9' : '#0a1520';
       ctx.fill();
 
-      // Razor-thin cyan/copper crest line
       ctx.beginPath();
       for (let x = 0; x <= w; x += 6) {
         const y =
@@ -63,19 +71,37 @@ export default function RadiantTransition({ variant = 'to-cream' }) {
         if (x === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
-      ctx.strokeStyle = variant === 'to-cream' ? 'rgba(56, 189, 248, 0.45)' : 'rgba(200, 138, 90, 0.45)';
+      ctx.strokeStyle =
+        variant === 'to-cream' ? 'rgba(56, 189, 248, 0.45)' : 'rgba(200, 138, 90, 0.45)';
       ctx.lineWidth = 1.25;
       ctx.stroke();
-
-      rafId = requestAnimationFrame(draw);
     };
-    draw();
+
+    const draw = () => {
+      rafId = requestAnimationFrame(draw);
+      if (!isActiveRef.current) return;
+      t += 0.015;
+      paint();
+    };
+
+    const onResize = () => {
+      resize();
+      paint();
+    };
+
+    resize();
+    paint();
+    window.addEventListener('resize', onResize);
+
+    if (effectiveQuality !== 'static') {
+      rafId = requestAnimationFrame(draw);
+    }
 
     return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', resize);
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', onResize);
     };
-  }, [variant]);
+  }, [variant, effectiveQuality]);
 
   return (
     <canvas

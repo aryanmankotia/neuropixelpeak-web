@@ -18,11 +18,19 @@ export default function Navbar() {
       <header className={`navbar ${scrolled ? 'scrolled' : ''}`}>
         <div className="container navbar-inner">
           <a href="#top" className="brand brand-logo-link" aria-label="NeuroPixelPeak home">
-            <img
-              src="/images/neuropixelpeak-logo-crop.png"
-              alt="NeuroPixelPeak"
-              className="nav-brand-logo"
-            />
+            <picture>
+              <source srcSet="/images/neuropixelpeak-logo-crop.avif" type="image/avif" />
+              <source srcSet="/images/neuropixelpeak-logo-crop.webp" type="image/webp" />
+              <img
+                src="/images/neuropixelpeak-logo-crop.webp"
+                alt="NeuroPixelPeak"
+                width={926}
+                height={746}
+                loading="eager"
+                decoding="async"
+                className="nav-brand-logo"
+              />
+            </picture>
           </a>
 
           <nav aria-label="Primary navigation">

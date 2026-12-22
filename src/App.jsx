@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
+import { ScrambleTextPlugin } from 'gsap/ScrambleTextPlugin';
 import { ArrowRight, ArrowUpRight, CheckCircle2, Mail } from 'lucide-react';
 import Navbar from './components/Navbar';
 import BlurReveal from './components/BlurReveal';
@@ -10,6 +12,9 @@ import AxionShowcase from './components/AxionShowcase';
 import RadiantTransition from './components/RadiantTransition';
 import LumenNeuralScene from './components/LumenNeuralScene';
 import ColophonModal from './components/ColophonModal';
+import HeroHoloStage from './components/hero/HeroHoloStage';
+import WebGLErrorBoundary from './components/webgl/WebGLErrorBoundary';
+import { useGpuTier } from './hooks/useGpuTier';
 import { withViewTransition } from './utils/viewTransition';
 import {
   AXION_FAMILIES,
@@ -23,21 +28,18 @@ import {
   TSC1N_PILLARS,
 } from './data/content';
 
-// Lazy-load secondary Radiant Canvas / WebGL effects
-const LuminousSiltCanvas = lazy(() => import('./components/radiant/LuminousSiltCanvas'));
-const MagneticFieldCanvas = lazy(() => import('./components/radiant/MagneticFieldCanvas'));
-const NavierStokesCanvas = lazy(() => import('./components/radiant/NavierStokesCanvas'));
-const PhaseTransitionCanvas = lazy(() => import('./components/radiant/PhaseTransitionCanvas'));
+// Lazy-load unified ogl shader backdrop
+const ShaderBackdrop = lazy(() => import('./components/webgl/ShaderBackdrop'));
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger, SplitText, ScrambleTextPlugin);
 
 const MORPH_PILL_PROGRESS = [0.06, 0.5, 0.94];
 
 export default function App() {
+  const { effectiveQuality, reportSlowFrames } = useGpuTier();
   const [pipelineMode, setPipelineMode] = useState('axion');
   const [activeMorphStage, setActiveMorphStage] = useState(0);
   const [morphProgress, setMorphProgress] = useState(0);
-  const [prefersReduced, setPrefersReduced] = useState(false);
   const [colophonOpen, setColophonOpen] = useState(false);
   const [formState, setFormState] = useState({
     name: '',
@@ -60,14 +62,6 @@ export default function App() {
   const rootRef = useRef(null);
   const lenisRef = useRef(null);
   const morphStRef = useRef(null);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setPrefersReduced(mq.matches);
-    const onChange = (e) => setPrefersReduced(e.matches);
-    mq.addEventListener?.('change', onChange);
-    return () => mq.removeEventListener?.('change', onChange);
-  }, []);
 
   // Single Lenis + GSAP ScrollTrigger engine + Lumen 3D choreography
   useEffect(() => {
@@ -176,11 +170,42 @@ export default function App() {
       });
 
       if (!reduce) {
+        let splitInstance = null;
+        const heroHeading = rootRef.current?.querySelector('.hero-headline');
+        if (heroHeading) {
+          splitInstance = SplitText.create(heroHeading, {
+            type: 'lines',
+            mask: 'lines',
+            aria: 'auto',
+          });
+          gsap.from(splitInstance.lines, {
+            yPercent: 105,
+            opacity: 0,
+            duration: 0.92,
+            stagger: 0.08,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+          });
+        }
+
+        const heroTagline = rootRef.current?.querySelector('.hero-scramble-tagline');
+        if (heroTagline) {
+          gsap.to(heroTagline, {
+            duration: 0.95,
+            delay: 0.12,
+            scrambleText: {
+              text: SITE_META.tagline,
+              chars: '·/01AXION',
+              speed: 0.6,
+            },
+          });
+        }
+
         gsap.from('.hero-stagger', {
-          y: 26,
+          y: 22,
           opacity: 0,
-          duration: 1.0,
-          stagger: 0.09,
+          duration: 0.9,
+          stagger: 0.08,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
         });
@@ -261,7 +286,13 @@ export default function App() {
       <Navbar />
 
       {/* Single Persistent Lumen-Adapted 3D Neural Scene */}
-      <LumenNeuralScene stateRef={glStateRef} />
+      <WebGLErrorBoundary>
+        <LumenNeuralScene
+          stateRef={glStateRef}
+          effectiveQuality={effectiveQuality}
+          onSlowFrames={reportSlowFrames}
+        />
+      </WebGLErrorBoundary>
 
       <main>
         {/* ======================== HERO (HOLOGRAPHIC STAGE + LOGO + LUMEN 3D) ======================== */}
@@ -270,36 +301,48 @@ export default function App() {
           <div className="hero-vignette" aria-hidden="true" />
 
           <div className="container">
-            <div className="hero-content">
-              <div className="hero-stagger hero-brand-badge">
-                <img
-                  src="/images/neuropixelpeak-mark.png"
-                  alt="NeuroPixelPeak neural peak emblem"
-                  className="hero-brand-mark"
-                />
-                <span>{SITE_META.tagline}</span>
+            <div className="hero-grid">
+              <div className="hero-content">
+                <div className="hero-stagger hero-brand-badge">
+                  <picture>
+                    <source srcSet="/images/neuropixelpeak-mark.avif" type="image/avif" />
+                    <source srcSet="/images/neuropixelpeak-mark.webp" type="image/webp" />
+                    <img
+                      src="/images/neuropixelpeak-mark.webp"
+                      alt="NeuroPixelPeak neural peak emblem"
+                      width={28}
+                      height={28}
+                      loading="eager"
+                      decoding="async"
+                      className="hero-brand-mark"
+                    />
+                  </picture>
+                  <span className="hero-scramble-tagline">{SITE_META.tagline}</span>
+                </div>
+
+                <h1 className="heading-xl hero-headline">
+                  Restoring action
+                  <br />
+                  through neural intent.
+                </h1>
+
+                <p className="hero-sub hero-stagger">
+                  We build adaptive, non-invasive neural interface software paired with
+                  exploratory neural silicon research — designed to bridge human intention
+                  and purposeful action.
+                </p>
+
+                <div className="btn-row hero-stagger">
+                  <a href="#axion" className="btn btn-primary">
+                    Explore AXION <ArrowRight size={16} />
+                  </a>
+                  <a href="#neural-story" className="btn btn-ghost">
+                    See 3-Stage Architecture
+                  </a>
+                </div>
               </div>
 
-              <h1 className="heading-xl hero-stagger">
-                Restoring action
-                <br />
-                through neural intent.
-              </h1>
-
-              <p className="hero-sub hero-stagger">
-                We build adaptive, non-invasive neural interface software paired with
-                exploratory neural silicon research — designed to bridge human intention
-                and purposeful action.
-              </p>
-
-              <div className="btn-row hero-stagger">
-                <a href="#axion" className="btn btn-primary">
-                  Explore AXION <ArrowRight size={16} />
-                </a>
-                <a href="#neural-story" className="btn btn-ghost">
-                  See 3-Stage Architecture
-                </a>
-              </div>
+              <HeroHoloStage effectiveQuality={effectiveQuality} />
             </div>
 
             <div className="hero-meta-bar hero-stagger">
@@ -383,9 +426,11 @@ export default function App() {
 
         {/* ======================== AXION (RADIANT LUMINOUS SILT + REAL BLUEPRINT/RENDER) ======================== */}
         <section id="axion" className="section section-dark section-layered">
-          <Suspense fallback={null}>
-            <LuminousSiltCanvas className="opacity-silt" />
-          </Suspense>
+          <WebGLErrorBoundary>
+            <Suspense fallback={null}>
+              <ShaderBackdrop variant="silt" className="opacity-silt" />
+            </Suspense>
+          </WebGLErrorBoundary>
 
           <div className="container section-z">
             <BlurReveal>
@@ -488,9 +533,11 @@ export default function App() {
 
         {/* ======================== SIGNAL LAB (RADIANT PHASE TRANSITION + CONSOLE MOCKUP) ======================== */}
         <section id="signal-lab" className="section section-navy section-layered">
-          <Suspense fallback={null}>
-            <PhaseTransitionCanvas className="opacity-phase" />
-          </Suspense>
+          <WebGLErrorBoundary>
+            <Suspense fallback={null}>
+              <ShaderBackdrop variant="phase" className="opacity-phase" />
+            </Suspense>
+          </WebGLErrorBoundary>
 
           <div className="container section-z">
             <BlurReveal>
@@ -521,9 +568,11 @@ export default function App() {
 
         {/* ======================== SELECTIVE RADIANT NAVIER-STOKES TRANSITION ======================== */}
         <section className="fluid-divider-band" aria-hidden="true">
-          <Suspense fallback={null}>
-            <NavierStokesCanvas />
-          </Suspense>
+          <WebGLErrorBoundary>
+            <Suspense fallback={null}>
+              <ShaderBackdrop variant="fluid" />
+            </Suspense>
+          </WebGLErrorBoundary>
           <div className="fluid-divider-overlay">
             <div className="container fluid-divider-copy">
               <span>Parallel Deep-Tech Track</span>
@@ -532,20 +581,30 @@ export default function App() {
           </div>
         </section>
 
-        {/* ======================== TSC-1n (RADIANT MAGNETIC FIELD) ======================== */}
+        {/* ======================== TSC-1n (OGl MAGNETIC FIELD) ======================== */}
         <section id="tsc1n" className="section section-dark section-layered">
-          <Suspense fallback={null}>
-            <MagneticFieldCanvas className="opacity-mag" />
-          </Suspense>
+          <WebGLErrorBoundary>
+            <Suspense fallback={null}>
+              <ShaderBackdrop variant="magnetic" className="opacity-mag" />
+            </Suspense>
+          </WebGLErrorBoundary>
 
           <div className="container section-z">
             <div className="split-grid">
               <BlurReveal delay={0.08}>
                 <div className="visual-frame">
-                  <img
-                    src="/images/tsc1n-chip.jpg"
-                    alt="Conceptual macro render of a neuromorphic semiconductor wafer representing TSC-1n R&D"
-                  />
+                  <picture>
+                    <source srcSet="/images/tsc1n-chip.avif" type="image/avif" />
+                    <source srcSet="/images/tsc1n-chip.webp" type="image/webp" />
+                    <img
+                      src="/images/tsc1n-chip.webp"
+                      alt="Conceptual macro render of a neuromorphic semiconductor wafer representing TSC-1n R&D"
+                      width={1344}
+                      height={756}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </picture>
                   <div className="visual-caption">
                     {SITE_META.subBrand} · Conceptual silicon visualization
                   </div>
@@ -831,11 +890,19 @@ export default function App() {
         <div className="container">
           <div className="footer-top">
             <a href="#top" className="brand-logo-link" aria-label="NeuroPixelPeak home">
-              <img
-                src="/images/neuropixelpeak-logo-crop.png"
-                alt="NeuroPixelPeak Private Limited"
-                className="footer-brand-logo"
-              />
+              <picture>
+                <source srcSet="/images/neuropixelpeak-logo-crop.avif" type="image/avif" />
+                <source srcSet="/images/neuropixelpeak-logo-crop.webp" type="image/webp" />
+                <img
+                  src="/images/neuropixelpeak-logo-crop.webp"
+                  alt="NeuroPixelPeak Private Limited"
+                  width={926}
+                  height={746}
+                  loading="lazy"
+                  decoding="async"
+                  className="footer-brand-logo"
+                />
+              </picture>
             </a>
             <div className="footer-links">
               <a href="#neural-story">Neural Story</a>

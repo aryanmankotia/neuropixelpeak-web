@@ -88,13 +88,21 @@ export default function AxionShowcase() {
         onPointerCancel={onPointerUp}
       >
         {/* Base Layer: Finished Clinical Render */}
-        <img
-          src="/images/axion-render.png"
-          alt="AXION Neurostimulation Therapy System rendered vision in a clinical neuro lab"
-          className="axion-compare-img"
-          draggable={false}
-          style={{ opacity: view === 'blueprint' ? 0 : 1 }}
-        />
+        <picture>
+          <source srcSet="/images/axion-render.avif" type="image/avif" />
+          <source srcSet="/images/axion-render.webp" type="image/webp" />
+          <img
+            src="/images/axion-render.webp"
+            alt="AXION Neurostimulation Therapy System rendered vision in a clinical neuro lab"
+            width={1024}
+            height={573}
+            loading="lazy"
+            decoding="async"
+            className="axion-compare-img"
+            draggable={false}
+            style={{ opacity: view === 'blueprint' ? 0 : 1 }}
+          />
+        </picture>
 
         {/* Overlay Layer: Annotated Blueprint Drawing */}
         <div
@@ -108,12 +116,20 @@ export default function AxionShowcase() {
                   : 'inset(0 100% 0 0)',
           }}
         >
-          <img
-            src="/images/axion-blueprint.png"
-            alt="AXION Neurostimulation Therapy System annotated engineering drawing showing chamber, headset interface, linear base, and monitoring console"
-            className="axion-compare-img"
-            draggable={false}
-          />
+          <picture>
+            <source srcSet="/images/axion-blueprint.avif" type="image/avif" />
+            <source srcSet="/images/axion-blueprint.webp" type="image/webp" />
+            <img
+              src="/images/axion-blueprint.webp"
+              alt="AXION Neurostimulation Therapy System annotated engineering drawing showing chamber, headset interface, linear base, and monitoring console"
+              width={1024}
+              height={574}
+              loading="lazy"
+              decoding="async"
+              className="axion-compare-img"
+              draggable={false}
+            />
+          </picture>
         </div>
 
         {/* Interactive Divider Handle */}
