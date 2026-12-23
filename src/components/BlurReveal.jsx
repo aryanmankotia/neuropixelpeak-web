@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
 
 export default function BlurReveal({
   children,
@@ -6,19 +6,43 @@ export default function BlurReveal({
   y = 22,
   className = '',
 }) {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
+
+  useEffect(() => {
+    if (visible) return undefined;
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.16 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visible]);
+
   return (
-    <motion.div
-      className={className}
-      initial={{ opacity: 0, y, filter: 'blur(6px)' }}
-      whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      viewport={{ once: true, amount: 0.16 }}
-      transition={{
-        duration: 0.72,
-        delay,
-        ease: [0.22, 1, 0.36, 1],
+    <div
+      ref={ref}
+      className={`blur-reveal ${visible ? 'is-visible' : ''} ${className}`}
+      style={{
+        '--reveal-y': `${y}px`,
+        transitionDelay: delay ? `${delay}s` : undefined,
       }}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }

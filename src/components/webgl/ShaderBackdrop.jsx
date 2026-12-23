@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Mesh, Program, Renderer, Triangle } from 'ogl';
 import quadVert from '../../shaders/quad.vert';
 import siltFrag from '../../shaders/silt.frag';
@@ -25,23 +25,37 @@ const STATIC_BG_MAP = {
 /**
  * Unified ogl fullscreen-triangle shader backdrop replacing the 4 legacy
  * Radiant canvases. Strictly gated by viewport visibility, tab visibility,
- * prefers-reduced-motion, and GPU tier.
+ * prefers-reduced-motion, and GPU tier. Contexts are only created when a
+ * section approaches the viewport and DPR updates in place without teardown.
  */
 export default function ShaderBackdrop({ variant = 'silt', className = '' }) {
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
-  const isActive = useViewportActive(containerRef, { rootMargin: '200px 0px' });
+  const rendererRef = useRef(null);
+  const programRef = useRef(null);
+  const isActive = useViewportActive(containerRef, { rootMargin: '250px 0px' });
   const { effectiveQuality, tier } = useGpuTier();
   const isActiveRef = useRef(isActive);
+  const tierRef = useRef(tier);
   isActiveRef.current = isActive;
+  tierRef.current = tier;
 
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    if (isActive && !mounted && effectiveQuality !== 'static') {
+      setMounted(true);
+    }
+  }, [isActive, mounted, effectiveQuality]);
+
+  // Create WebGL context once per mounted backdrop; do not rebuild when tier resolves
   useEffect(() => {
     const canvas = canvasRef.current;
     const container = containerRef.current;
-    if (!canvas || !container || effectiveQuality === 'static') return undefined;
+    if (!mounted || !canvas || !container || effectiveQuality === 'static') return undefined;
 
     const fragment = FRAG_MAP[variant] || siltFrag;
-    const dpr = tier >= 3 ? Math.min(window.devicePixelRatio || 1, 1.5) : 1;
+    const dpr = tierRef.current >= 3 ? Math.min(window.devicePixelRatio || 1, 1.5) : 1;
 
     let renderer;
     let gl;
@@ -78,6 +92,9 @@ export default function ShaderBackdrop({ variant = 'silt', className = '' }) {
     });
     const mesh = new Mesh(gl, { geometry, program });
 
+    rendererRef.current = renderer;
+    programRef.current = program;
+
     const resize = () => {
       const w = Math.max(1, container.clientWidth);
       const h = Math.max(1, container.clientHeight);
@@ -87,6 +104,7 @@ export default function ShaderBackdrop({ variant = 'silt', className = '' }) {
     resize();
 
     const onPointerMove = (e) => {
+      if (!isActiveRef.current) return;
       const r = container.getBoundingClientRect();
       const nx = (e.clientX - r.left) / Math.max(1, r.width);
       const ny = 1 - (e.clientY - r.top) / Math.max(1, r.height);
@@ -133,28 +151,43 @@ export default function ShaderBackdrop({ variant = 'silt', className = '' }) {
       window.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       canvas.removeEventListener('webglcontextrestored', onContextRestored);
+      rendererRef.current = null;
+      programRef.current = null;
       try {
         gl.getExtension('WEBGL_lose_context')?.loseContext();
       } catch {
         // ignore cleanup error
       }
     };
-  }, [variant, effectiveQuality, tier]);
+  }, [mounted, variant, effectiveQuality]);
+
+  // Update DPR in place when @pmndrs/detect-gpu resolves without tearing down WebGL context
+  useEffect(() => {
+    const renderer = rendererRef.current;
+    const program = programRef.current;
+    const container = containerRef.current;
+    if (!renderer || !program || !container) return;
+    const nextDpr = tier >= 3 ? Math.min(window.devicePixelRatio || 1, 1.5) : 1;
+    if (renderer.dpr !== nextDpr) {
+      renderer.dpr = nextDpr;
+      const w = Math.max(1, container.clientWidth);
+      const h = Math.max(1, container.clientHeight);
+      renderer.setSize(w, h);
+      program.uniforms.uResolution.value = [renderer.gl.canvas.width, renderer.gl.canvas.height];
+    }
+  }, [tier]);
 
   const baseClass = variant === 'fluid' ? 'radiant-fluid-canvas' : 'radiant-bg-canvas';
+  const showCanvas = mounted && effectiveQuality !== 'static';
 
   return (
     <div
       ref={containerRef}
       className={`${baseClass} ${className}`}
-      style={
-        effectiveQuality === 'static'
-          ? { background: STATIC_BG_MAP[variant] || STATIC_BG_MAP.silt }
-          : undefined
-      }
+      style={{ background: STATIC_BG_MAP[variant] || STATIC_BG_MAP.silt }}
       aria-hidden="true"
     >
-      {effectiveQuality !== 'static' && (
+      {showCanvas && (
         <canvas
           ref={canvasRef}
           style={{ width: '100%', height: '100%', display: 'block' }}

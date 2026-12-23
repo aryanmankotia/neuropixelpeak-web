@@ -35,7 +35,7 @@ export default defineConfig({
         manualChunks: {
           three: ['three', 'postprocessing'],
           ogl: ['ogl'],
-          motion: ['framer-motion', 'gsap', 'lenis'],
+          motion: ['gsap', 'lenis'],
         },
       },
     },

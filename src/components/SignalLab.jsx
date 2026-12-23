@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { withViewTransition } from '../utils/viewTransition';
+import { useViewportActive } from '../hooks/useViewportActive';
+import { useGpuTier } from '../hooks/useGpuTier';
 
 const MODES = [
   {
@@ -24,30 +26,24 @@ const MODES = [
 
 export default function SignalLab() {
   const [mode, setMode] = useState('axion');
+  const panelRef = useRef(null);
   const canvasRef = useRef(null);
   const modeRef = useRef(mode);
+  const isActive = useViewportActive(panelRef, { rootMargin: '120px 0px' });
+  const { effectiveQuality } = useGpuTier();
+  const isStatic = effectiveQuality === 'static';
   modeRef.current = mode;
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) return undefined;
     const ctx = canvas.getContext('2d');
-    let rafId;
+    let rafId = 0;
     let t = 0;
+    let w = 1;
+    let h = 1;
 
-    const resize = () => {
-      const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    resize();
-    window.addEventListener('resize', resize);
-
-    const draw = () => {
-      const w = canvas.getBoundingClientRect().width;
-      const h = canvas.getBoundingClientRect().height;
+    const drawFrame = () => {
       const currentMode = modeRef.current;
 
       ctx.clearRect(0, 0, w, h);
@@ -165,22 +161,45 @@ export default function SignalLab() {
         currentMode === 'axion' ? 'rgba(45, 212, 191, 0.35)' : 'rgba(200, 138, 90, 0.35)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
-
-      t += 0.022;
-      rafId = requestAnimationFrame(draw);
     };
 
-    draw();
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      w = Math.max(1, rect.width);
+      h = Math.max(1, rect.height);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(w * dpr));
+      canvas.height = Math.max(1, Math.floor(h * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawFrame();
+    };
+
+    resize();
+    window.addEventListener('resize', resize);
+
+    if (isStatic || !isActive) {
+      return () => {
+        window.removeEventListener('resize', resize);
+      };
+    }
+
+    const tick = () => {
+      drawFrame();
+      t += 0.022;
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, []);
+  }, [isActive, isStatic, mode]);
 
   const active = MODES.find((m) => m.id === mode);
 
   return (
-    <div className="lab-panel" aria-label="Interactive EEG Signal Simulation">
+    <div ref={panelRef} className="lab-panel" aria-label="Interactive EEG Signal Simulation">
       <div className="lab-toolbar">
         <div className="lab-modes" role="tablist" aria-label="Signal simulation modes">
           {MODES.map((m) => (

@@ -40,7 +40,6 @@ export default function App() {
   const { effectiveQuality, isReducedMotion, isLowPower, reportSlowFrames } = useGpuTier();
   const [pipelineMode, setPipelineMode] = useState('axion');
   const [activeMorphStage, setActiveMorphStage] = useState(0);
-  const [morphProgress, setMorphProgress] = useState(0);
   const [colophonOpen, setColophonOpen] = useState(false);
   const [formState, setFormState] = useState({
     name: '',
@@ -63,6 +62,7 @@ export default function App() {
   const rootRef = useRef(null);
   const lenisRef = useRef(null);
   const morphStRef = useRef(null);
+  const morphRailFillRef = useRef(null);
 
   // Single Lenis + GSAP ScrollTrigger engine + Lumen 3D choreography
   useEffect(() => {
@@ -154,7 +154,9 @@ export default function App() {
         onUpdate: (s) => {
           const m = mapMorph(s.progress);
           S.morph = m;
-          setMorphProgress(s.progress);
+          if (morphRailFillRef.current) {
+            morphRailFillRef.current.style.transform = `scaleX(${Math.max(0.06, s.progress)})`;
+          }
           const stageIdx = m < 0.5 ? 0 : m < 1.5 ? 1 : 2;
           setActiveMorphStage((prev) => (prev === stageIdx ? prev : stageIdx));
         },
@@ -400,8 +402,9 @@ export default function App() {
 
                 <div className="morph-rail" aria-hidden="true">
                   <div
+                    ref={morphRailFillRef}
                     className="morph-rail-fill"
-                    style={{ transform: `scaleX(${Math.max(0.06, morphProgress)})` }}
+                    style={{ transform: 'scaleX(0.06)' }}
                   />
                 </div>
 
@@ -471,7 +474,7 @@ export default function App() {
             <BlurReveal>
               <div className="eyebrow">
                 <span className="copper-rule" />
-                <span>01 · Neural Intelligence Platform</span>
+                <span>02 · Neural Intelligence Platform</span>
               </div>
               <div className="split-intro">
                 <div>
@@ -578,7 +581,7 @@ export default function App() {
             <BlurReveal>
               <div className="eyebrow">
                 <span className="copper-rule" />
-                <span>02 · Adaptive Intelligence &amp; Signal Lab</span>
+                <span>03 · Adaptive Intelligence &amp; Signal Lab</span>
               </div>
               <h2 className="heading-lg">Interaction should adapt to the individual.</h2>
               <p className="lead" style={{ marginTop: '1rem' }}>
@@ -649,7 +652,7 @@ export default function App() {
               <BlurReveal>
                 <div className="eyebrow">
                   <span className="copper-rule" />
-                  <span>03 · Dedicated Neural Processing</span>
+                  <span>04 · Dedicated Neural Processing</span>
                 </div>
                 <h2 className="heading-lg">TSC-1n Silicon Research.</h2>
                 <p className="lead" style={{ marginTop: '1.15rem' }}>
@@ -685,7 +688,7 @@ export default function App() {
             <BlurReveal>
               <div className="eyebrow">
                 <span className="copper-rule" />
-                <span>04 · Research, APIC &amp; Intellectual Property</span>
+                <span>05 · Research, APIC &amp; Intellectual Property</span>
               </div>
               <h2 className="heading-lg">Building durable defensibility.</h2>
               <p className="lead" style={{ marginTop: '1rem' }}>
@@ -757,7 +760,7 @@ export default function App() {
             <BlurReveal>
               <div className="eyebrow">
                 <span className="copper-rule" />
-                <span>05 · Leadership &amp; Governance</span>
+                <span>06 · Leadership &amp; Governance</span>
               </div>
               <h2 className="heading-lg">The people building it.</h2>
               <p className="lead" style={{ marginTop: '1rem' }}>
@@ -808,7 +811,7 @@ export default function App() {
               <BlurReveal>
                 <div className="eyebrow">
                   <span className="copper-rule" />
-                  <span>06 · Next Chapter</span>
+                  <span>07 · Next Chapter</span>
                 </div>
                 <h2 className="heading-lg">
                   Advance from software proof to clinical reality.

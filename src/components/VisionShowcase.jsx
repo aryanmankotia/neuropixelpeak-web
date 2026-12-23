@@ -176,6 +176,21 @@ export default function VisionShowcase({ isReducedMotion = false }) {
     setProgress(ratio * 100);
   };
 
+  const handleScrubKeyDown = (e) => {
+    const vid = videoRef.current;
+    if (!vid || !vid.duration) return;
+    const step = 0.05;
+    let ratio = vid.currentTime / vid.duration;
+    if (e.key === 'ArrowRight') ratio = Math.min(1, ratio + step);
+    else if (e.key === 'ArrowLeft') ratio = Math.max(0, ratio - step);
+    else if (e.key === 'Home') ratio = 0;
+    else if (e.key === 'End') ratio = 1;
+    else return;
+    e.preventDefault();
+    vid.currentTime = ratio * vid.duration;
+    setProgress(ratio * 100);
+  };
+
   const activeStill = FEATURE_STILLS.find((s) => s.id === stageMode);
   const currentCaption = activeStill
     ? activeStill.caption
@@ -282,6 +297,7 @@ export default function VisionShowcase({ isReducedMotion = false }) {
                   aria-valuemax={100}
                   aria-valuenow={Math.round(progress)}
                   onClick={handleScrub}
+                  onKeyDown={handleScrubKeyDown}
                 >
                   <div
                     className="neon-scrub-fill"
@@ -393,7 +409,7 @@ export default function VisionShowcase({ isReducedMotion = false }) {
               key={MOTION_PLATES[lightboxIdx].id}
               src={`/video/plates/${MOTION_PLATES[lightboxIdx].id}.mp4`}
               poster={`/video/plates/${MOTION_PLATES[lightboxIdx].id}.webp`}
-              autoPlay
+              autoPlay={!isReducedMotion}
               loop
               muted
               playsInline

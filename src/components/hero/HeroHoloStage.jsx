@@ -80,15 +80,13 @@ export default function HeroHoloStage({
     if (!el || isStatic) return undefined;
 
     const ctx = gsap.context(() => {
-      const blurFilter = effectiveQuality === 'full' ? 'blur(6px)' : 'blur(0px)';
       gsap.fromTo(
         el,
-        { scale: 1, yPercent: 0, opacity: 1, filter: 'blur(0px)' },
+        { scale: 1, yPercent: 0, opacity: 1 },
         {
           scale: 1.09,
           yPercent: -8,
           opacity: 0.14,
-          filter: blurFilter,
           ease: 'none',
           scrollTrigger: {
             trigger: '.hero',
@@ -101,12 +99,12 @@ export default function HeroHoloStage({
     }, stageRef);
 
     return () => ctx.revert();
-  }, [isStatic, effectiveQuality]);
+  }, [isStatic]);
 
-  // Dampened fine-pointer parallax on desktop (full quality only)
+  // Dampened fine-pointer parallax on desktop (full quality only, gated by visibility)
   useEffect(() => {
     const floatEl = floatRef.current;
-    if (!floatEl || effectiveQuality !== 'full') return undefined;
+    if (!floatEl || effectiveQuality !== 'full' || !isActive) return undefined;
     if (!window.matchMedia('(pointer: fine)').matches) return undefined;
 
     let rafId = 0;
@@ -137,7 +135,7 @@ export default function HeroHoloStage({
       window.removeEventListener('pointermove', onMove);
       cancelAnimationFrame(rafId);
     };
-  }, [effectiveQuality]);
+  }, [effectiveQuality, isActive]);
 
   const seekToSegment = (seg, idx) => {
     const vid = videoRef.current;
